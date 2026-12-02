@@ -1,12 +1,13 @@
 // @ts-nocheck
 // Adaptado da cena 3D fornecida pelo Instituto Figura Viva.
 
-  import * as THREE from 'three';
+import * as THREE from 'three';
 
 
-export function mountHeroTree(root, onReady, onPhrase, background = false, fonts = {}) {
-  let disposed = false, frameId = 0, isVisible = true;
-  const visibility = new IntersectionObserver(entries => { isVisible = entries[0].isIntersecting; }); visibility.observe(root);
+export function mountHeroTree(root, onReady, onFailure) {
+  let disposed = false, frameId = 0, isVisible = false, firstFrame = true;
+  const events = new AbortController();
+  const eventOptions = { signal: events.signal };
   /* ===================================================================
      DADOS ORIGINAIS DA MARCA (pétalas e galhos do SVG 454×523)
      =================================================================== */
@@ -22,39 +23,6 @@ export function mountHeroTree(root, onReady, onPhrase, background = false, fonts
          rib: 'M-2.2 -9.5 Q0.2 3.0 0 14.8', veins: 'M-1.2 -2.8 Q-5.8 -4.0 -7.5 -2.2 M-0.5 3.2 Q4.5 1.2 6.2 2.8 M-0.3 8.5 Q-4.5 7.5 -6 9 M-1.8 -6.5 Q3 -9 5.5 -7.8' }
   };
 
-  const PHRASES = [
-    'Você não precisa florescer o tempo todo. Raiz também é crescimento.',
-    'O agora é o único chão onde a vida acontece.',
-    'Respire. O que é seu encontra o caminho de volta.',
-    'Toda folha que cai abre espaço para a luz entrar.',
-    'Cuidar de si também é um jeito de cuidar do mundo.',
-    'Entre o que foi e o que virá, existe você, aqui.',
-    'Crescer devagar ainda é crescer.',
-    'É na fronteira do encontro que a gente se transforma.',
-    'Sinta primeiro. O entendimento chega depois.',
-    'Você é figura e é fundo: tudo em você tem lugar.',
-    'Ninguém floresce sozinho. Somos feitos de encontros.',
-    'Dê nome ao que sente e o peso muda de lugar.',
-    'A pausa também faz parte da música.',
-    'Seja gentil com a sua própria estação.',
-    'O que você acolhe em si deixa de gritar.',
-    'Raízes fundas não temem a ventania.',
-    'Hoje, basta estar presente.',
-    'Cada cor que você carrega conta uma história que merece ser ouvida.',
-    'Mudar é permitir que a vida continue passando por você.',
-    'Onde há contato, há vida.',
-    'O vento leva a folha, nunca a árvore.',
-    'Você pode recomeçar quantas vezes o dia amanhecer.',
-    'Escutar-se é o primeiro gesto de coragem.',
-    'Permita-se ser obra em andamento.',
-    'O que floresce em você perfuma quem está por perto.',
-    'Nem toda queda é fim. Algumas são semeadura.',
-    'Há beleza em ser inteiro, mesmo aos pedaços.',
-    'A vida pulsa no intervalo entre um suspiro e outro.',
-    'Olhe de novo: o que parecia fundo pode ser a figura de hoje.',
-    'Tudo o que é vivo precisa de tempo, luz e companhia.'
-  ];
-
   /* ===================================================================
      UTILITÁRIOS
      =================================================================== */
@@ -64,42 +32,31 @@ export function mountHeroTree(root, onReady, onPhrase, background = false, fonts
   const R = (a, b) => a + (b - a) * Math.random();
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const lerp = (a, b, t) => a + (b - a) * t;
-  const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
   const easeOutBack = t => { const c1 = 1.4, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
 
   const S = 0.01;        // 1 unidade do SVG = 1 cm
   const OX = 194;        // eixo do tronco no SVG
   const GY = 478;        // linha do solo no SVG
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const frameInterval = 1000 / 30;
 
-  const $ = id => root.querySelector(`[data-tree-node="${id}"]`);
-  const canvas = $('scene');
+  const canvas = root.querySelector('canvas');
 
   /* ===================================================================
      RENDERIZADOR, CENA, CÂMERA
      =================================================================== */
-  let renderer;
-  try {
-    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power', stencil: false });
-  } catch (err) {
-    $('loading-text').textContent = 'Este navegador não conseguiu abrir a cena 3D (WebGL indisponível).';
-    throw err;
-  }
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power', stencil: false });
   const PR = Math.min(window.devicePixelRatio || 1, 1.25);
   renderer.setPixelRatio(PR);
-  renderer.setSize(window.innerWidth, window.innerHeight, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0xd9a27f, 0.02);
 
   const FOV = 35;
-  const camera = new THREE.PerspectiveCamera(FOV, window.innerWidth / window.innerHeight, 0.05, 500);
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 500);
   scene.add(camera);
-  const TARGET = new THREE.Vector3(0.28, 2.55, 0);
+  const TARGET = new THREE.Vector3(0.48, 1.23, 0);
   const TAN_H = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
   let camDist = 10;
 
@@ -163,15 +120,6 @@ export function mountHeroTree(root, onReady, onPhrase, background = false, fonts
     return { map, bump };
   }
 
-  function glowSprite() {
-    const cv = document.createElement('canvas'); cv.width = cv.height = 64;
-    const c = cv.getContext('2d'); const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
-    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,0.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-    c.fillStyle = g; c.fillRect(0, 0, 64, 64);
-    return new THREE.CanvasTexture(cv);
-  }
-
-  // Quadro da folha em unidades do SVG: x ∈ [-18, 18], y ∈ [-23, 21]
   const LW = 36, LH = 44, LCX = 18, LCY = 23;
 
   function paintLeaf(ctx, type, k, fill) {
@@ -216,221 +164,18 @@ export function mountHeroTree(root, onReady, onPhrase, background = false, fonts
     return t;
   }
 
-  function hexMix(hex, target, amt) {
-    const n = parseInt(hex.slice(1), 16);
-    const ch = [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => Math.round(v + (target - v) * amt));
-    return `rgb(${ch[0]},${ch[1]},${ch[2]})`;
-  }
-  function luminance(hex) {
-    const n = parseInt(hex.slice(1), 16);
-    const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
-    return 0.2126 * f(n >> 16 & 255) + 0.7152 * f(n >> 8 & 255) + 0.0722 * f(n & 255);
-  }
-
-  /* ===================================================================
-     FOLHA-MENSAGEM: folha realista, colorida, com fonte sorteada
-     =================================================================== */
-  const FONT_SPECS = [
-    { k: 'playfair',  style: 'italic', weight: 500, lh: 1.2,  scale: 1,    fallback: 'Georgia, serif' },
-    { k: 'caveat',    style: 'normal', weight: 600, lh: 1.08, scale: 1.34, fallback: '"Segoe Script", "Brush Script MT", cursive' },
-    { k: 'lora',      style: 'italic', weight: 500, lh: 1.22, scale: 0.96, fallback: 'Georgia, serif' },
-    { k: 'cormorant', style: 'italic', weight: 600, lh: 1.14, scale: 1.2,  fallback: '"Palatino Linotype", Georgia, serif' },
-    { k: 'dancing',   style: 'normal', weight: 600, lh: 1.18, scale: 1.08, fallback: '"Segoe Script", "Brush Script MT", cursive' }
-  ];
-  let lastFont = -1;
-  function pickFont() {
-    let i; do { i = Math.random() * FONT_SPECS.length | 0; } while (i === lastFont && FONT_SPECS.length > 1);
-    lastFont = i; return FONT_SPECS[i];
-  }
-  const fontFamily = spec => (fonts[spec.k] ? fonts[spec.k] + ', ' : '') + spec.fallback;
-  const fontCache = {};
-  function ensureFont(spec) {
-    if (!fonts[spec.k] || !document.fonts || !document.fonts.load) return Promise.resolve();
-    return fontCache[spec.k] || (fontCache[spec.k] = Promise.race([
-      document.fonts.load(`${spec.style} ${spec.weight} 40px ${fonts[spec.k]}`, 'Aáçõ'),
-      new Promise(r => setTimeout(r, 1800))
-    ]).catch(() => {}));
-  }
-
-  function mixC(a, b, amt) {
-    const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16);
-    const c = sh => Math.round((x >> sh & 255) + ((y >> sh & 255) - (x >> sh & 255)) * amt);
-    return `rgb(${c(16)},${c(8)},${c(0)})`;
-  }
-
-  // Folha pintada com degradê base→ponta, manchas de pigmento, margem outonal,
-  // nervura central e nervuras laterais ramificadas.
-  function paintMessageLeaf(ctx, type, k, hex, darkInk) {
-    const sh = LEAF_SHAPES[type], rnd = mulberry32(Math.random() * 1e9 | 0);
-    const deep = hexMix(hex, 0, 0.42), dark = hexMix(hex, 0, 0.2), light = hexMix(hex, 255, 0.22);
-    const tip = mixC('#f3d46e', hex, 0.4), rim = mixC('#d9962f', hex, 0.45);
-    ctx.save();
-    ctx.setTransform(k, 0, 0, k, LCX * k, LCY * k);
-    const outline = new Path2D(sh.outline);
-    ctx.clip(outline);
-    // cor base: da base escura à ponta clara e quente
-    let g = ctx.createLinearGradient(0, 19, 0, -21);
-    g.addColorStop(0, deep); g.addColorStop(0.25, dark); g.addColorStop(0.55, hex); g.addColorStop(0.85, light); g.addColorStop(1, tip);
-    ctx.fillStyle = g; ctx.fillRect(-LCX, -LCY, LW, LH);
-    // luz vinda do alto à direita
-    g = ctx.createLinearGradient(-14, 0, 14, 0);
-    g.addColorStop(0, 'rgba(0,0,0,0.20)'); g.addColorStop(0.5, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(255,255,225,0.16)');
-    ctx.fillStyle = g; ctx.fillRect(-LCX, -LCY, LW, LH);
-    // manchas de pigmento
-    for (let i = 0; i < 150; i++) {
-      const x = (rnd() - 0.5) * 28, y = -21 + rnd() * 40, r = 0.7 + rnd() * 2.6;
-      const bg = ctx.createRadialGradient(x, y, 0, x, y, r);
-      const c = rnd() < 0.5 ? '255,250,215' : '0,0,0';
-      bg.addColorStop(0, `rgba(${c},${0.05 + rnd() * 0.08})`); bg.addColorStop(1, `rgba(${c},0)`);
-      ctx.fillStyle = bg; ctx.fillRect(x - r, y - r, r * 2, r * 2);
-    }
-    // margem com tom outonal
-    ctx.lineJoin = 'round'; ctx.strokeStyle = rim; ctx.globalAlpha = 0.46; ctx.lineWidth = 4.6; ctx.stroke(outline);
-    ctx.globalAlpha = 0.16; ctx.lineWidth = 8; ctx.stroke(outline); ctx.globalAlpha = 1;
-    // suaviza a região do texto para a frase ficar legível
-    g = ctx.createRadialGradient(0, -4, 0, 0, -4, 14);
-    g.addColorStop(0, darkInk ? 'rgba(255,248,220,0.30)' : 'rgba(0,0,0,0.20)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g; ctx.fillRect(-LCX, -LCY, LW, LH);
-    // nervuras: central + laterais ramificadas (relevo escuro e fio claro)
-    const mid = t => ({ x: Math.sin(t * Math.PI) * 0.8, y: 17 - 36 * t });
-    ctx.lineCap = 'round';
-    const veinStroke = (w, a, style) => { ctx.lineWidth = w; ctx.strokeStyle = style; ctx.globalAlpha = a; ctx.stroke(); ctx.globalAlpha = 1; };
-    ctx.beginPath(); for (let i = 0; i <= 24; i++) { const q = mid(i / 24); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }
-    veinStroke(1.5, 0.26, '#000'); veinStroke(0.8, 0.55, '#fff6dc');
-    for (let i = 1; i <= 10; i++) {
-      const t = 0.07 + i * 0.082, o = mid(t), len = 13 * Math.sin(Math.PI * Math.pow(t, 0.85)) + 1.5;
-      for (const side of [-1, 1]) {
-        const ex = o.x + side * len * 0.92, ey = o.y - len * 0.58, cx = o.x + side * len * 0.5, cy = o.y - len * 0.08;
-        ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.quadraticCurveTo(cx, cy, ex, ey);
-        veinStroke(0.9, 0.2, '#000');
-        ctx.save(); ctx.translate(0.12, -0.12);
-        ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.quadraticCurveTo(cx, cy, ex, ey);
-        veinStroke(0.62, 0.55, '#fff6dc'); ctx.restore();
-        for (const f of [0.42, 0.7]) {   // raminhos finos
-          const bx = (1 - f) * (1 - f) * o.x + 2 * (1 - f) * f * cx + f * f * ex, by = (1 - f) * (1 - f) * o.y + 2 * (1 - f) * f * cy + f * f * ey;
-          ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx + side * 1.6, by - 1.9, bx + side * 3.2 * (1 - f * 0.5), by - 3.1);
-          veinStroke(0.3, 0.4, '#fff6dc');
-        }
-      }
-    }
-    // brilho suave na superfície
-    g = ctx.createRadialGradient(5, -9, 0, 5, -9, 15);
-    g.addColorStop(0, 'rgba(255,255,235,0.20)'); g.addColorStop(1, 'rgba(255,255,235,0)');
-    ctx.fillStyle = g; ctx.fillRect(-LCX, -LCY, LW, LH);
-    ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 0.9; ctx.stroke(outline);
-    ctx.restore();
-  }
-
-  function messageTexture(type, hex, phrase, spec) {
-    const W = 800, H = Math.round(W * LH / LW), k = W / LW;
-    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    const ctx = cv.getContext('2d');
-    const darkInk = luminance(hex) > 0.34;
-    paintMessageLeaf(ctx, type, k, hex, darkInk);
-    const family = fontFamily(spec), fontOf = fs => `${spec.style} ${spec.weight} ${fs}px ${family}`;
-    // contorno em espaço de pixels para medir a largura útil em cada linha
-    const px = new Path2D(); px.addPath(new Path2D(LEAF_SHAPES[type].outline), new DOMMatrix([k, 0, 0, k, LCX * k, LCY * k]));
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    const span = y => {
-      let a = -1, b = -1;
-      for (let x = 0; x < W; x += 5) if (ctx.isPointInPath(px, x, y)) { if (a < 0) a = x; b = x; }
-      if (a < 0) return null;
-      const pad = W * 0.085; a += pad; b -= pad;
-      return b - a > 50 ? { c: (a + b) / 2, w: b - a } : null;
-    };
-    const words = phrase.split(/\s+/);
-    const yMin = (LCY - 15.5) * k, yMax = (LCY + 6.5) * k, yMid = (LCY - 4.2) * k;
-    let best = null;
-    for (const base of [66, 61, 57, 52, 48, 44, 40, 36, 33, 30, 27, 24]) {
-      const fs = Math.round(base * spec.scale);
-      ctx.font = fontOf(fs);
-      const lh = fs * spec.lh;
-      let start = yMid - lh, lines = null;
-      for (let pass = 0; pass < 5; pass++) {
-        lines = []; let i = 0, y = start, ok = true;
-        while (i < words.length) {
-          const s1 = span(y - fs * 0.3), s2 = span(y + fs * 0.12);
-          if (!s1 || !s2) { ok = false; break; }
-          const w = Math.min(s1.w, s2.w), cx = (s1.c + s2.c) / 2;
-          let line = words[i];
-          if (ctx.measureText(line).width > w) { ok = false; break; }
-          i++;
-          while (i < words.length && ctx.measureText(line + ' ' + words[i]).width <= w) { line += ' ' + words[i]; i++; }
-          lines.push({ text: line, y, cx });
-          y += lh;
-        }
-        if (!ok) { lines = null; break; }
-        const want = yMid - (lines.length - 1) * lh / 2;
-        if (Math.abs(want - start) < 2) break;
-        start = want;
-      }
-      if (!lines) continue;
-      const top = lines[0].y - fs * 0.8, bot = lines[lines.length - 1].y + fs * 0.3;
-      const widow = lines.length > 1 && lines[lines.length - 1].text.length < 4;
-      if (top >= yMin && bot <= yMax && !widow) { best = { fs, lines }; break; }
-      if (!best && top >= yMin - 20 && bot <= yMax + 30) best = { fs, lines };
-    }
-    if (best) {
-      ctx.font = fontOf(best.fs);
-      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-      ctx.shadowColor = darkInk ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 8;
-      ctx.fillStyle = darkInk ? '#2a160c' : '#fffaf0';
-      for (const l of best.lines) ctx.fillText(l.text, l.cx, l.y);
-      ctx.shadowBlur = 0;
-    }
-    // assinatura discreta perto da ponta
-    const sy = (LCY + 10.6) * k, ss = span(sy);
-    if (ss) {
-      ctx.font = '600 20px system-ui, sans-serif';
-      try { ctx.letterSpacing = '5px'; } catch (e) { /* navegadores antigos */ }
-      ctx.textAlign = 'center'; ctx.globalAlpha = 0.62;
-      ctx.fillStyle = darkInk ? '#2a160c' : '#fffaf0';
-      ctx.fillText('FIGURA VIVA', ss.c + 2, sy);
-      ctx.globalAlpha = 1;
-    }
-    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso;
-    return t;
-  }
-
-  /* ===================================================================
-     CÉU, LUZES, SOLO
-     =================================================================== */
-  const skyUniforms = {
-    uTop: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uBottom: { value: new THREE.Color() },
-    uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color() }, uSunGlow: { value: 1 }
-  };
-  const skyMat = new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyUniforms,
-    vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: `varying vec3 vDir; uniform vec3 uTop,uHorizon,uBottom,uSunDir,uSunCol; uniform float uSunGlow;
-      void main(){ vec3 d = normalize(vDir); float h = d.y;
-        vec3 c = mix(uHorizon, uTop, pow(clamp(h,0.0,1.0), 0.5));
-        c = mix(c, uBottom, smoothstep(0.0, -0.18, h));
-        float s = max(dot(d, uSunDir), 0.0);
-        c += uSunCol * uSunGlow * (pow(s, 900.0) * 6.0 + pow(s, 40.0) * 0.35 + pow(s, 5.0) * 0.07);
-        gl_FragColor = vec4(c, 1.0); }`
-  });
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(220, 32, 20), skyMat);
-  sky.frustumCulled = false; if (background) scene.add(sky);
-  const envScene = new THREE.Scene(); envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 24, 16), skyMat));
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  let envRT = null;
-
-  const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1); scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xffffff, 3);
-  sun.castShadow = true; sun.shadow.mapSize.set(512, 512);
-  const sc = sun.shadow.camera; sc.left = -8; sc.right = 8; sc.top = 8; sc.bottom = -3; sc.near = 1; sc.far = 50;
-  sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.025;
-  scene.add(sun); scene.add(sun.target); sun.target.position.set(0.5, 1.5, 0);
-  const fill = new THREE.DirectionalLight(0xffffff, 0.5); scene.add(fill);
-
-  // Grama: lâminas instanciadas que balançam no shader
-  const windUniforms = { uTime: { value: 0 }, uWind: { value: 1 } };
+  const hemi = new THREE.HemisphereLight(0xffe8cc, 0x8a7458, 2);
+  const sunDir = new THREE.Vector3(-0.3, 0.55, -0.9).normalize();
+  const sun = new THREE.DirectionalLight(0xffc48a, 3);
+  sun.position.copy(sunDir).multiplyScalar(10);
+  const fill = new THREE.DirectionalLight(0xffecd8, 1.25);
+  fill.position.set(3, 5, 8);
+  scene.add(hemi, sun, fill);
 
   /* ===================================================================
      ÁRVORE: tronco, galhos, raízes e raminhos como tubos afilados
      =================================================================== */
-  const tree = new THREE.Group(); tree.visible = !background; scene.add(tree);
+  const tree = new THREE.Group(); scene.add(tree);
 
   function parsePath(d) {
     const n = d.match(/-?[\d.]+/g).map(Number); const segs = []; let p0 = [n[0], n[1]];
@@ -565,8 +310,8 @@ export function mountHeroTree(root, onReady, onPhrase, background = false, fonts
     }
     g.computeVertexNormals(); return g;
   }
-  const leafGeo = leafGeometry(4, 6, 1);
-  const heroGeo = leafGeometry(14, 18, 0.55);
+  // Keep the same textured silhouette with fewer subdivisions on small screens.
+  const leafGeo = leafGeometry(3, 4, 1);
 
   const leafUniforms = { uSunDirV: { value: new THREE.Vector3() }, uSunCol: { value: new THREE.Color() }, uTrans: { value: 0.6 }, uGlow: { value: 0.05 } };
   function translucent(mat) {
@@ -591,11 +336,12 @@ export function mountHeroTree(root, onReady, onPhrase, background = false, fonts
 
   const leaves = [];
   const attached = {};
-  const _m = new THREE.Matrix4(), _e = new THREE.Euler(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
+  const _m = new THREE.Matrix4(), _e = new THREE.Euler(), _q = new THREE.Quaternion();
   const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _sc = new THREE.Vector3();
   for (const t of TYPES) {
     const defs = leafDefs.filter(d => d.type === t);
     const mesh = new THREE.InstancedMesh(leafGeo, leafMat[t], defs.length);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.customDepthMaterial = leafDepth[t]; mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
     defs.forEach((d, idx) => {
       const variation = rr(0.93, 1.05);
@@ -618,7 +364,7 @@ export function mountHeroTree(root, onReady, onPhrase, background = false, fonts
   /* ===================================================================
      VENTO
      =================================================================== */
-  const W = { strength: reduceMotion ? 0.4 : 0.8, gust: 0, fall: 1.2 };
+  const W = { strength: reduceMotion ? 0 : 0.65, gust: 0, fall: 1.2 };
   function windAt(p, t, out) {
     const base = W.strength * 1.35 + W.gust;
     const g1 = Math.sin(t * 0.7 + p.x * 0.35 + p.y * 0.15), g2 = Math.sin(t * 1.9 - p.x * 0.9 + p.z * 0.7 + 1.7), g3 = Math.cos(t * 1.3 + p.y * 0.8 + p.z * 0.5);
@@ -688,13 +434,15 @@ export function mountHeroTree(root, onReady, onPhrase, background = false, fonts
   }
 
   // folhas soltas comuns: instâncias por formato
-  const CAP = 150;
+  const CAP = 8;
   const loose = { a: [], b: [], c: [] }, looseMesh = {};
   for (const t of TYPES) {
     const mesh = new THREE.InstancedMesh(leafGeo, leafMat[t], CAP);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.customDepthMaterial = leafDepth[t]; mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
     const c = new THREE.Color(1, 1, 1); for (let i = 0; i < CAP; i++) mesh.setColorAt(i, c);
-    mesh.count = 0; looseMesh[t] = mesh; if (!background) scene.add(mesh);
+    mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
+    mesh.count = 0; looseMesh[t] = mesh; scene.add(mesh);
   }
 
   const _lp = new THREE.Vector3(), _lq = new THREE.Quaternion();
@@ -718,181 +466,7 @@ export function mountHeroTree(root, onReady, onPhrase, background = false, fonts
     return b;
   }
 
-  /* ===================================================================
-     FOLHA-MENSAGEM: salta da copa até a tela, mostra a frase e volta a cair
-     =================================================================== */
-  const veil = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false }));
-  veil.renderOrder = 998; veil.frustumCulled = false; camera.add(veil);
-
-  let deck = [];
-  function nextPhrase() {
-    if (!deck.length) { deck = PHRASES.map((_, i) => i); for (let i = deck.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [deck[i], deck[j]] = [deck[j], deck[i]]; } }
-    return PHRASES[deck.pop()];
-  }
-
-  let hero = null;            // folha em voo ou em exibição
-  const fallen = [];          // folhas-mensagem já soltas, ainda em cena
-  let lastSummon = 0, veilTarget = 0;
-
-  function heroDistance() {
-    const a = camera.aspect;
-    return Math.max(0.40 / (0.6 * 2 * TAN_H), 0.31 / (0.8 * 2 * TAN_H * a));
-  }
-  const _ht = new THREE.Vector3(), _hq = new THREE.Quaternion(), _fwd = new THREE.Vector3();
-  function heroTarget(time, out, outQ) {
-    const d = heroDistance(), vis = 2 * d * TAN_H;
-    _v.set(Math.sin(time * 0.9) * 0.008, 0.035 * vis + Math.sin(time * 1.3) * 0.006, -d);
-    out.copy(_v).applyMatrix4(camera.matrixWorld);
-    _e.set(-0.05 + pointer.ny * 0.08 + Math.sin(time * 0.7) * 0.03, pointer.nx * 0.16 + Math.sin(time * 0.55) * 0.1, 0.045 + Math.sin(time * 0.8) * 0.035);
-    outQ.copy(camera.quaternion).multiply(_q2.setFromEuler(_e));
-  }
-
-  function pickLeaf() {
-    const pool = leaves.filter(L => L.primary && L.grow >= 1);
-    return pool.length ? pool[Math.random() * pool.length | 0] : null;
-  }
-
-  let summoning = false;
-  function summon(L) {
-    if (summoning) return;
-    if (hero) releaseHero();
-    L = L || pickLeaf(); if (!L || L.grow < 0.95) return;
-    const phrase = nextPhrase(), spec = pickFont();
-    summoning = true;
-    L.grow = 0.94;   // reserva a folha enquanto a fonte carrega
-    ensureFont(spec).then(() => {
-      summoning = false;
-      if (disposed) return;
-      if (hero) releaseHero();
-      openMessage(L, phrase, spec);
-    });
-  }
-  function openMessage(L, phrase, spec) {
-    leafWorld(L, _lp, _lq);
-    const tex = messageTexture(L.type, L.hex, phrase, spec);
-    const mat = translucent(new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.02, side: THREE.DoubleSide, roughness: 0.5, metalness: 0, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.16 }));
-    const mesh = new THREE.Mesh(heroGeo, mat);
-    mesh.renderOrder = 999; mesh.castShadow = true; mesh.frustumCulled = false; scene.add(mesh);
-    hero = { mesh, tex, mat, phase: 'fly', t: 0, hold: clamp(4.2 + phrase.length * 0.075, 6, 10), p0: _lp.clone(), q0: _lq.clone(), s0: L.scl.clone(), body: null, phrase };
-    L.grow = 0; L.delay = R(4, 7);
-    lastSummon = clockT; veilTarget = 0;
-    $('phrase-live').textContent = phrase; onPhrase(phrase);
-    showHint('Toque na tela para soltar a folha', 5200);
-  }
-
-  function releaseHero() {
-    if (!hero) return;
-    const h = hero; hero = null; veilTarget = 0;
-    camera.getWorldDirection(_fwd);
-    _v.copy(_fwd).multiplyScalar(R(2.6, 3.4)); _v.y += R(1.2, 1.9); _v.x += R(-0.5, 0.9);
-    h.body = newBody(h.mesh.position, h.mesh.quaternion, _v);
-    h.body.w.set(R(-2, 2), R(-2, 2), R(-3, 3));
-    h.sNow = h.mesh.scale.x; h.phase = 'fall'; h.mesh.renderOrder = 0;
-    fallen.push(h);
-    if (fallen.length > 6) removeHero(fallen.shift());
-  }
-  function removeHero(h) { scene.remove(h.mesh); h.tex.dispose(); h.mat.dispose(); }
-
-  function updateHero(dt, time) {
-    veil.material.opacity += (veilTarget - veil.material.opacity) * (1 - Math.exp(-4 * dt));
-    veil.visible = veil.material.opacity > 0.005;
-    if (veil.visible) { const d = heroDistance() + 0.45; veil.position.set(0, 0, -d); veil.scale.set(2 * d * TAN_H * camera.aspect * 1.2, 2 * d * TAN_H * 1.2, 1); }
-    if (hero) {
-      const h = hero; h.t += dt;
-      heroTarget(time, _ht, _hq);
-      if (h.phase === 'fly') {
-        const T = 1.7, u = clamp(h.t / T, 0, 1), e = easeOutCubic(u);
-        // arco de Bézier: sobe, vem na direção da câmera e pousa diante dela
-        _v.copy(h.p0).lerp(_ht, 0.45); _v.y += 1.1;
-        const a = (1 - e) * (1 - e), b = 2 * (1 - e) * e, c = e * e;
-        h.mesh.position.set(a * h.p0.x + b * _v.x + c * _ht.x, a * h.p0.y + b * _v.y + c * _ht.y, a * h.p0.z + b * _v.z + c * _ht.z);
-        h.mesh.quaternion.copy(h.q0).slerp(_hq, e);
-        h.mesh.quaternion.multiply(_q2.setFromAxisAngle(_v2.set(0.25, 1, 0.1).normalize(), (1 - e) * Math.PI * 4));
-        const sb = easeOutBack(u);
-        h.mesh.scale.set(lerp(h.s0.x, 1, sb), lerp(h.s0.y, 1, sb), lerp(h.s0.z, 1, sb));
-        if (u >= 1) { h.phase = 'hold'; h.t = 0; }
-      } else {
-        h.mesh.position.lerp(_ht, 1 - Math.exp(-10 * dt));
-        h.mesh.quaternion.slerp(_hq, 1 - Math.exp(-8 * dt));
-        if (h.t > h.hold) releaseHero();
-      }
-    }
-    for (let i = fallen.length - 1; i >= 0; i--) {
-      const h = fallen[i], b = h.body;
-      stepBody(b, dt * 0.5, time); stepBody(b, dt * 0.5, time + dt * 0.5);
-      h.mesh.position.copy(b.p); h.mesh.quaternion.copy(b.q);
-      if (b.state === 'ground' && b.groundT > 45) b.fade -= dt * 0.5;
-      const s = h.sNow * Math.max(0, b.fade); h.mesh.scale.set(s, s, s);
-      if (b.fade <= 0 || b.p.length() > 60) { removeHero(h); fallen.splice(i, 1); }
-    }
-  }
-
-  /* ===================================================================
-     PARTÍCULAS: pólen/vaga-lumes e estrelas
-     =================================================================== */
-  const MOTES = 170;
-  const motePos = new Float32Array(MOTES * 3), moteCol = new Float32Array(MOTES * 3), moteSeed = new Float32Array(MOTES), moteBase = [];
-  const palette = ['#fe7bb7', '#fed701', '#49db8b', '#fff3d6', '#ffd27a'].map(h => new THREE.Color(h));
-  for (let i = 0; i < MOTES; i++) {
-    motePos[i * 3] = R(-6.5, 7); motePos[i * 3 + 1] = R(0.1, 6); motePos[i * 3 + 2] = R(-4, 6);
-    moteSeed[i] = Math.random() * 100; moteBase.push(palette[i % palette.length]);
-  }
-  const moteGeo = new THREE.BufferGeometry();
-  moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
-  moteGeo.setAttribute('color', new THREE.BufferAttribute(moteCol, 3));
-  const moteMat = new THREE.PointsMaterial({ map: glowSprite(), size: 0.07, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true, sizeAttenuation: true, fog: false });
-  const motes = new THREE.Points(moteGeo, moteMat); motes.frustumCulled = false; scene.add(motes);
-  let moteLevel = 0.5, firefly = 0;
-
-  const starGeo = new THREE.BufferGeometry();
-  { const sp = new Float32Array(700 * 3);
-    for (let i = 0; i < 700; i++) { const a = Math.random() * 6.283, y = Math.pow(Math.random(), 0.7) * 0.95 + 0.03, r = Math.sqrt(1 - y * y); sp[i * 3] = Math.cos(a) * r * 200; sp[i * 3 + 1] = y * 200; sp[i * 3 + 2] = Math.sin(a) * r * 200; }
-    starGeo.setAttribute('position', new THREE.BufferAttribute(sp, 3)); }
-  const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xdfe8ff, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0.9, fog: false, depthWrite: false }));
-  stars.frustumCulled = false; scene.add(stars);
-
-  /* ===================================================================
-     PÓS-PROCESSAMENTO
-     =================================================================== */
-  const bloom = {};   // bloom removido: custo alto para um brilho quase imperceptível
-
-
-  /* ===================================================================
-     ATMOSFERAS
-     =================================================================== */
-  const MOODS = {
-    ouro: { sun: [-0.3, 0.27, -0.9], sunCol: 0xffb56b, sunI: 4.2, glow: 1, top: 0x2f5596, horizon: 0xffc08a, bottom: 0x5a4636, hemiSky: 0xffd9b3, hemiGnd: 0x4a3a22, hemiI: 1.25, fill: [0.5, 0.5, 0.9], fillCol: 0xffe2c4, fillI: 0.85, fog: 0xe6b48c, fogD: 0.011, exp: 1.02, trans: 0.75, leafGlow: 0.05, bloom: [0.3, 0.75, 0.88], motes: 0.55, fire: 0, stars: false, env: 0.55 },
-    alba: { sun: [0.45, 0.78, 0.55], sunCol: 0xfff3df, sunI: 3.6, glow: 0.6, top: 0x4f8fd6, horizon: 0xe9eef2, bottom: 0x8a9478, hemiSky: 0xcfe3ff, hemiGnd: 0x6a7448, hemiI: 1.25, fill: [-0.6, 0.3, 0.6], fillCol: 0xdfeaff, fillI: 0.5, fog: 0xdfe8ee, fogD: 0.012, exp: 0.98, trans: 0.5, leafGlow: 0.03, bloom: [0.14, 0.6, 0.95], motes: 0.25, fire: 0, stars: false, env: 0.7 },
-    noite: { sun: [-0.4, 0.72, -0.5], sunCol: 0x9ab8ff, sunI: 1.5, glow: 0.8, top: 0x02040c, horizon: 0x16224a, bottom: 0x05070d, hemiSky: 0x2a3f7a, hemiGnd: 0x0a0e12, hemiI: 1.5, fill: [0.4, 0.4, 0.9], fillCol: 0x6f86c9, fillI: 0.45, fog: 0x0a1026, fogD: 0.03, exp: 1.12, trans: 0.5, leafGlow: 0.55, bloom: [0.75, 0.8, 0.42], motes: 1, fire: 1, stars: true, env: 0.35 },
-    puro: { sun: [-0.5, 0.75, 0.6], sunCol: 0xfff4e6, sunI: 3.4, glow: 0, top: 0x000000, horizon: 0x050506, bottom: 0x000000, hemiSky: 0x39393f, hemiGnd: 0x060606, hemiI: 0.7, fill: [0.7, 0.2, -0.7], fillCol: 0xffd8b0, fillI: 1.4, fog: 0x000000, fogD: 0.06, exp: 1.0, trans: 0.3, leafGlow: 0.1, bloom: [0.35, 0.7, 0.8], motes: 0.3, fire: 0, stars: false, env: 0.25 }
-  };
-  const sunDir = new THREE.Vector3();
-  let fogBase = 0.02, mood = 'ouro';
-  function applyMood(name) {
-    const m = MOODS[name]; mood = name;
-    document.documentElement.dataset.mood = name;
-    sunDir.set(...m.sun).normalize();
-    sun.position.copy(sun.target.position).addScaledVector(sunDir, 24);
-    sun.color.set(m.sunCol); sun.intensity = m.sunI;
-    hemi.color.set(m.hemiSky); hemi.groundColor.set(m.hemiGnd); hemi.intensity = m.hemiI;
-    fill.position.set(...m.fill).multiplyScalar(10); fill.color.set(m.fillCol); fill.intensity = m.fillI;
-    skyUniforms.uTop.value.set(m.top); skyUniforms.uHorizon.value.set(m.horizon); skyUniforms.uBottom.value.set(m.bottom);
-    skyUniforms.uSunDir.value.copy(sunDir); skyUniforms.uSunCol.value.set(m.sunCol); skyUniforms.uSunGlow.value = m.glow;
-    scene.fog.color.set(m.fog); fogBase = m.fogD;
-    renderer.toneMappingExposure = m.exp;
-    leafUniforms.uSunCol.value.set(m.sunCol).multiplyScalar(m.sunI); leafUniforms.uTrans.value = m.trans; leafUniforms.uGlow.value = m.leafGlow;
-    bloom.strength = m.bloom[0]; bloom.radius = m.bloom[1]; bloom.threshold = m.bloom[2];
-    moteLevel = m.motes; firefly = m.fire; stars.visible = m.stars;
-    if (envRT) envRT.dispose();
-    envRT = pmrem.fromScene(envScene, 0.03); scene.environment = envRT.texture;
-    for (const mat of [barkMat, ...TYPES.map(t => leafMat[t])]) mat.envMapIntensity = m.env;
-    root.querySelectorAll('.moods button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mood === name)));
-  }
-
-  /* ===================================================================
-     INTERAÇÃO
-     =================================================================== */
-  const pointer = { nx: 0, ny: 0, active: false, ray: new THREE.Ray(), vel: new THREE.Vector3(), last: new THREE.Vector3(), has: false, speed: 0, downX: 0, downY: 0, downT: 0, moved: 0 };
+  const pointer = { nx: 0, ny: 0, active: false, ray: new THREE.Ray(), vel: new THREE.Vector3(), last: new THREE.Vector3(), has: false, speed: 0 };
   const raycaster = new THREE.Raycaster(), _ndc = new THREE.Vector2(), _plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.15), _hit = new THREE.Vector3();
   const treeInv = new THREE.Matrix4(), rayL = new THREE.Ray();
 
@@ -906,69 +480,70 @@ export function mountHeroTree(root, onReady, onPhrase, background = false, fonts
       pointer.last.copy(_hit); pointer.has = true;
     }
   }
-  canvas.addEventListener('pointermove', ev => { setPointer(ev); pointer.moved += Math.abs(ev.movementX || 0) + Math.abs(ev.movementY || 0); });
-  canvas.addEventListener('pointerdown', ev => { pointer.has = false; setPointer(ev); pointer.downX = ev.clientX; pointer.downY = ev.clientY; pointer.downT = performance.now(); });
-  canvas.addEventListener('pointerleave', () => { pointer.active = false; pointer.has = false; });
-  canvas.addEventListener('pointerup', ev => {
-    const tap = Math.hypot(ev.clientX - pointer.downX, ev.clientY - pointer.downY) < 9 && performance.now() - pointer.downT < 600;
-    if (ev.pointerType !== 'mouse') { pointer.active = false; pointer.has = false; }
-    if (!tap) return;
-    if (hero) { if (hero.phase === 'hold' || hero.t > 0.5) releaseHero(); return; }
-    setPointer(ev);
-    const L = leafUnderRay(); if (L) summon(L);
-  });
-  canvas.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); hero ? releaseHero() : summon(); } });
+  function resetPointer() {
+    pointer.active = false;
+    pointer.nx = 0;
+    pointer.ny = 0;
+    pointer.has = false;
+    pointer.vel.set(0, 0, 0);
+  }
+  function moveTree(event) {
+    if (!reduceMotion) setPointer(event);
+  }
 
-  function leafUnderRay() {
-    rayL.copy(pointer.ray).applyMatrix4(treeInv);
-    let best = null, bestT = 1e9, near = null, nearD = 0.3;
-    for (const L of leaves) {
-      if (L.grow < 0.95) continue;
-      _v.set(L.anchor.x + L.ox, L.anchor.y + L.oy, L.anchor.z + L.oz).sub(rayL.origin);
-      const t = _v.dot(rayL.direction); if (t < 0) continue;
-      const d = Math.sqrt(Math.max(0, _v.lengthSq() - t * t));
-      if (d < 0.15 * L.scl.y && t < bestT) { bestT = t; best = L; }
-      if (d < nearD) { nearD = d; near = L; }
+  canvas.addEventListener('pointermove', moveTree, eventOptions);
+  canvas.addEventListener('pointerdown', moveTree, eventOptions);
+  canvas.addEventListener('pointerleave', resetPointer, eventOptions);
+  canvas.addEventListener('pointercancel', resetPointer, eventOptions);
+  canvas.addEventListener('pointerup', event => {
+    if (event.pointerType !== 'mouse') resetPointer();
+  }, eventOptions);
+
+  // As duas camadas do letreiro vêm da assinatura oficial da experiência completa.
+  const signGeometry = new THREE.PlaneGeometry(6.1, 6.1 / 1.7298);
+  const textureLoader = new THREE.TextureLoader();
+  const signTextures = [
+    { file: 'text', face: 0x0b5d2d, edge: 0x06381a, depth: 0 },
+    { file: 'viva', face: 0x9b5422, edge: 0x4f260e, depth: 0.074 }
+  ];
+  let pendingTextures = signTextures.length;
+  for (const layer of signTextures) {
+    const texture = textureLoader.load(
+      '/assets/fv/hero-tree-brand-' + layer.file + '.webp',
+      () => {
+        pendingTextures--;
+        if (!pendingTextures) syncAnimation();
+      },
+      undefined,
+      () => { if (!disposed) onFailure(); }
+    );
+    texture.colorSpace = THREE.SRGBColorSpace;
+    for (const offset of [-0.048, -0.032, -0.016, 0]) {
+      const material = new THREE.MeshBasicMaterial({
+        map: texture, alphaTest: 0.35, color: offset === 0 ? layer.face : layer.edge, toneMapped: false
+      });
+      const mesh = new THREE.Mesh(signGeometry, material);
+      mesh.position.set(0.55, -0.86, layer.depth + offset);
+      scene.add(mesh);
     }
-    return best || near;
   }
 
-  let hintTimer = 0;
-  function showHint(text, ms) { const el = $('hint'); el.textContent = text; el.classList.add('show'); clearTimeout(hintTimer); hintTimer = setTimeout(() => el.classList.remove('show'), ms || 2600); }
-
-  function gust() {
-    W.gust = 4.2;
-    const n = 18;
-    for (let i = 0; i < n; i++) setTimeout(() => { const L = leaves[Math.random() * leaves.length | 0]; detach(L, _v3.set(R(0.5, 2), R(0.2, 1.4), R(-0.8, 0.8))); }, 120 + i * 70);
-    showHint('Uma brisa atravessou a copa', 2400);
-  }
-
-  $('btn-msg').addEventListener('click', () => summon());
-  $('btn-gust').addEventListener('click', gust);
-  $('btn-dock').addEventListener('click', ev => { const hid = $('dock').classList.toggle('hidden'); ev.currentTarget.setAttribute('aria-expanded', String(!hid)); });
-  const windIn = $('wind'), fallIn = $('fall');
-  windIn.value = W.strength;
-  const windName = v => v === 0 ? 'Calmo' : v < 0.6 ? 'Aragem' : v < 1.2 ? 'Brisa leve' : v < 1.9 ? 'Vento' : 'Ventania';
-  const fallName = v => v === 0 ? 'Nenhuma' : v < 1 ? 'Raras' : v < 2 ? 'Delicado' : 'Chuva de folhas';
-  windIn.addEventListener('input', () => { W.strength = +windIn.value; $('wind-out').textContent = windName(W.strength); });
-  fallIn.addEventListener('input', () => { W.fall = +fallIn.value; $('fall-out').textContent = fallName(W.fall); });
-  $('wind-out').textContent = windName(W.strength);
-  root.querySelectorAll('.moods button').forEach(b => b.addEventListener('click', () => applyMood(b.dataset.mood)));
-  const autoIn = $('auto'); autoIn.checked = false;
-
+  let sceneWidth = 0, sceneHeight = 0;
   function resize() {
     const w = Math.max(1, root.clientWidth), h = Math.max(1, root.clientHeight);
+    if (sceneWidth === w && sceneHeight === h) return;
+    sceneWidth = w; sceneHeight = h;
     renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix();
-    camDist = Math.max(6.5 / (2 * TAN_H), 5.3 / (2 * TAN_H * camera.aspect)) * 0.94;
+    camDist = Math.max(8.1 / (2 * TAN_H), 6.6 / (2 * TAN_H * camera.aspect));
   }
-  const observer = new ResizeObserver(resize); observer.observe(root);
+  const observer = new ResizeObserver(() => { resize(); syncAnimation(); }); observer.observe(root);
 
   /* ===================================================================
      LAÇO PRINCIPAL
      =================================================================== */
-  const LOW_END = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
-  let clockT = 0, lastNow = performance.now(), camYaw = 0, camLift = 0, spawnAcc = 0;
+  let clockT = 0, lastNow = null, nextFrameAt = 0;
+  let camYaw = 0, camLift = 0, spawnAcc = 0, initialLeaves = 0;
   const K = 55, C = 5.5;      // mola e amortecimento das folhas presas
 
   function updateAttached(dt, t) {
@@ -1012,10 +587,11 @@ export function mountHeroTree(root, onReady, onPhrase, background = false, fonts
   function updateLoose(dt, t) {
     for (const ty of TYPES) {
       const list = loose[ty], mesh = looseMesh[ty];
+      if (!list.length && !mesh.count) continue;
       for (let i = list.length - 1; i >= 0; i--) {
         const b = list[i];
         stepBody(b, dt * 0.5, t); stepBody(b, dt * 0.5, t + dt * 0.5);
-        if (b.state === 'ground' && b.groundT > 38) b.fade -= dt * 0.4;
+        if (b.state === 'ground' && b.groundT > 0.4) b.fade -= dt * 0.4;
         if (b.fade <= 0 || Math.abs(b.p.x) > 45 || Math.abs(b.p.z) > 45) list.splice(i, 1);
       }
       for (let i = 0; i < list.length; i++) {
@@ -1027,40 +603,24 @@ export function mountHeroTree(root, onReady, onPhrase, background = false, fonts
     }
   }
 
-  function updateMotes(dt, t) {
-    const wsp = W.strength * 0.5 + W.gust * 0.6;
-    for (let i = 0; i < MOTES; i++) {
-      const s = moteSeed[i], k = i * 3;
-      motePos[k] += (wsp * 0.35 + Math.sin(t * 0.6 + s) * 0.12) * dt;
-      motePos[k + 1] += (Math.sin(t * 0.45 + s * 1.7) * 0.1 + 0.02) * dt;
-      motePos[k + 2] += Math.cos(t * 0.5 + s * 0.6) * 0.1 * dt;
-      if (motePos[k] > 7.5) motePos[k] = -6.5; if (motePos[k + 1] > 6.2) motePos[k + 1] = 0.1; if (motePos[k + 1] < 0.05) motePos[k + 1] = 6;
-      const tw = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(t * (firefly ? 1.6 : 2.6) + s * 3.1), firefly ? 6 : 1.5);
-      const c = moteBase[i], lv = moteLevel * tw;
-      moteCol[k] = c.r * lv; moteCol[k + 1] = c.g * lv; moteCol[k + 2] = c.b * lv;
-    }
-    moteGeo.attributes.position.needsUpdate = true; moteGeo.attributes.color.needsUpdate = true;
-    moteMat.size = firefly ? 0.11 : 0.06;
-  }
-
   function frame(now) {
-    if (disposed) return;
-    frameId = requestAnimationFrame(frame);
-    if (document.hidden || !isVisible) { lastNow = now; return; }
-    if (LOW_END && now - lastNow < 30) return;
-    const dt = Math.min((now - lastNow) / 1000, 0.05); lastNow = now; clockT += dt;
+    frameId = 0;
+    if (disposed || document.hidden || !isVisible) return;
+    if (!reduceMotion) {
+      frameId = requestAnimationFrame(frame);
+      if (now + 1 < nextFrameAt) return;
+    }
+    nextFrameAt = Math.max(now, nextFrameAt) + frameInterval;
+    const dt = lastNow === null ? 1 / 60 : Math.min((now - lastNow) / 1000, 0.05);
+    lastNow = now;
+    if (!reduceMotion) clockT += dt;
     const t = clockT;
 
-    W.gust *= Math.exp(-0.55 * dt); if (W.gust < 0.02) W.gust = 0;
-    windUniforms.uTime.value = t; windUniforms.uWind.value = W.strength + W.gust * 0.6;
-
     // câmera: leve paralaxe com o ponteiro e deriva lenta
-    const yawT = pointer.nx * 0.2 + Math.sin(t * 0.08) * 0.05, liftT = pointer.ny * 0.3;
+    const yawT = pointer.nx * 0.13 + Math.sin(t * 0.13) * 0.028, liftT = pointer.ny * 0.22;
     camYaw += (yawT - camYaw) * (1 - Math.exp(-2.2 * dt)); camLift += (liftT - camLift) * (1 - Math.exp(-2.2 * dt));
-    camera.position.set(TARGET.x + Math.sin(camYaw) * camDist, 1.45 + camLift, TARGET.z + Math.cos(camYaw) * camDist);
+    camera.position.set(TARGET.x + Math.sin(camYaw) * camDist, TARGET.y + 0.25 + camLift, TARGET.z + Math.cos(camYaw) * camDist);
     camera.lookAt(TARGET); camera.updateMatrixWorld();
-    scene.fog.density = fogBase * 10 / camDist;
-    sky.position.copy(camera.position);
     leafUniforms.uSunDirV.value.copy(sunDir).transformDirection(camera.matrixWorldInverse);
 
     // a árvore inteira cede um pouco ao vento
@@ -1073,36 +633,72 @@ export function mountHeroTree(root, onReady, onPhrase, background = false, fonts
     pointer.speed = pointer.vel.length() / Math.max(dt, 1e-3);
     pointer.vel.multiplyScalar(1 / Math.max(dt, 1e-3)).clampLength(0, 12);
 
-    if (!background) updateAttached(dt, t);
+    updateAttached(reduceMotion ? 0 : dt, t);
     pointer.vel.set(0, 0, 0);
 
     // desprendimento espontâneo
-    spawnAcc += dt * W.fall * (0.12 + ws * 0.32);
+    if (!reduceMotion && initialLeaves < 3 && t >= 0.3 + initialLeaves * 0.26) {
+      initialLeaves++;
+      detach(leaves[Math.random() * leaves.length | 0]);
+    }
+    if (!reduceMotion) spawnAcc += dt * W.fall * (0.12 + ws * 0.32);
     while (spawnAcc > 1) { spawnAcc -= 1; detach(leaves[Math.random() * leaves.length | 0]); }
 
-    if (!background) { updateLoose(dt, t); updateHero(dt, t); }
-    updateMotes(dt, t);
-
-    if (autoIn.checked && !hero && t - lastSummon > 16 && document.visibilityState === 'visible') summon();
+    if (!reduceMotion) updateLoose(dt, t);
 
     renderer.render(scene, camera);
+    if (firstFrame) {
+      firstFrame = false;
+      onReady();
+    }
   }
 
   /* ===================================================================
      PARTIDA
      =================================================================== */
   resize();
-  applyMood('ouro');
-  const fontsReady = Promise.resolve();   // fontes das mensagens carregam sob demanda, uma por vez
-  fontsReady.catch(() => {}).then(() => {
-    window.__treeReady = true;
-    if (disposed) return; $('loading').classList.add('done');
-    lastNow = performance.now(); lastSummon = -12.5;   // primeira mensagem ~3,5 s depois de abrir
-    if (!autoIn.checked) lastSummon = 0;
-    frameId = requestAnimationFrame(frame);
-    if (!background) for (let i = 0; i < 5; i++) setTimeout(() => detach(leaves[Math.random() * leaves.length | 0]), 300 + i * 260);
-    onReady(() => summon());
+  leafUniforms.uSunCol.value.copy(sun.color).multiplyScalar(sun.intensity);
+
+  function syncAnimation() {
+    if (disposed) return;
+    if (isVisible && !document.hidden && pendingTextures === 0) {
+      if (!frameId) frameId = requestAnimationFrame(frame);
+      return;
+    }
+    cancelAnimationFrame(frameId);
+    frameId = 0;
+    lastNow = null;
+    nextFrameAt = 0;
+    resetPointer();
+  }
+  const visibility = new IntersectionObserver(([entry]) => {
+    isVisible = entry.isIntersecting;
+    syncAnimation();
   });
-  
-  return () => { disposed = true; cancelAnimationFrame(frameId); observer.disconnect(); visibility.disconnect(); scene.traverse(object => { if (object.geometry) object.geometry.dispose(); if (object.material) { const materials = Array.isArray(object.material) ? object.material : [object.material]; materials.forEach(material => { Object.values(material).forEach(value => { if (value && value.isTexture) value.dispose(); }); material.dispose(); }); } }); envRT?.dispose(); pmrem.dispose(); renderer.dispose(); renderer.forceContextLoss(); };
+  visibility.observe(root);
+  document.addEventListener('visibilitychange', syncAnimation, eventOptions);
+
+  return () => {
+    disposed = true;
+    events.abort();
+    cancelAnimationFrame(frameId);
+    observer.disconnect();
+    visibility.disconnect();
+    const geometries = new Set([leafGeo]);
+    const materials = new Set(Object.values(leafDepth));
+    scene.traverse(object => {
+      if (object.isInstancedMesh) object.dispose();
+      if (object.geometry) geometries.add(object.geometry);
+      if (object.material) for (const material of [object.material].flat()) materials.add(material);
+    });
+    geometries.forEach(geometry => geometry.dispose());
+    const textures = new Set();
+    materials.forEach(material => {
+      for (const value of Object.values(material)) if (value?.isTexture) textures.add(value);
+      material.dispose();
+    });
+    textures.forEach(texture => texture.dispose());
+    renderer.dispose();
+    if (!canvas.isConnected) renderer.forceContextLoss();
+  };
 }

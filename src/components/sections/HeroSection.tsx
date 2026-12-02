@@ -1,14 +1,9 @@
 import { DEFAULT_HOME, type HomeSettings } from "@/lib/site-content";
 import { DEFAULT_CONFIG, type ConfigSettings } from "@/lib/siteSettings";
-import { ArrowRight, Sparkles } from "lucide-react";
-import dynamic from "next/dynamic";
+import { ArrowRight, ExternalLink, Sparkles } from "lucide-react";
 import HeroAmbience from "../visual/HeroAmbience";
+import HeroTree3D from "../visual/HeroTree3D";
 import styles from "./HeroSection.module.css";
-
-const HeroTree3D = dynamic(
-  () => import("../visual/HeroTree3D"),
-  { ssr: false },
-);
 
 export default function HeroSection({
   content = DEFAULT_HOME,
@@ -18,21 +13,24 @@ export default function HeroSection({
   config?: ConfigSettings;
 }) {
   const whatsappNumber = (config.whatsappNumber || "").replace(/\D/g, "");
+  const hasShortTitle =
+    content.heroTitle.trim().toLocaleLowerCase("pt-BR") ===
+    DEFAULT_HOME.heroAccent.toLocaleLowerCase("pt-BR");
+  const heroTitle = hasShortTitle ? DEFAULT_HOME.heroTitle : content.heroTitle;
+  const heroAccent = hasShortTitle ? DEFAULT_HOME.heroAccent : content.heroAccent;
 
   return (
     <header className={`fv-bg fv-bg-hero ${styles.hero}`} data-home-hero>
       <div className={styles.environment} aria-hidden="true"><HeroAmbience /></div>
       <div className={styles.layout}>
         <div className={styles.copy}>
-          {/* O nome da instituição é o título */}
-          <h1 className="font-serif font-bold text-primary mb-6 text-balance tracking-tight leading-[1.08] text-[clamp(1.85rem,3.8vw,2.9rem)] max-w-[15ch]">
-            {content.heroTitle}
-            {content.heroAccent &&
-              content.heroAccent.trim() !== content.heroTitle.trim() && (
-                <span className="mt-2 block text-gold font-light italic text-[0.82em]">
-                  {content.heroAccent}
-                </span>
-              )}
+          <h1 className="font-serif font-bold text-primary mb-6 text-balance tracking-tight leading-[1.08] text-[clamp(1.85rem,3.8vw,2.9rem)] max-w-[22ch]">
+            {heroTitle}
+            {heroAccent && heroAccent.trim() !== heroTitle.trim() && (
+              <span className="mt-2 block text-gold font-light italic text-[0.82em]">
+                {heroAccent}
+              </span>
+            )}
           </h1>
 
           <p className="mb-8 max-w-xl text-lg font-light leading-relaxed text-text/75 md:text-xl">
@@ -85,7 +83,19 @@ export default function HeroSection({
         </div>
 
         <div className={styles.visual} data-hero-tree>
-          <HeroTree3D />
+          <div className={styles.treePreview}>
+            <HeroTree3D />
+          </div>
+          <a
+            href="/ambientes-html/arvore-figura-viva.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={styles.expandTree}
+          >
+            expandir experiencia
+            <ExternalLink size={16} aria-hidden="true" />
+            <span className="sr-only"> (abre em outra aba ou janela)</span>
+          </a>
         </div>
       </div>
     </header>
