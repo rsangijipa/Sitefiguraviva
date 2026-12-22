@@ -1,0 +1,77 @@
+/* Ateliê do Gesto Lento — estilos locais (sem regras globais). */
+
+    .fv-atelie {
+      --c01-luz: #F8F8F8;
+      --c02-pedra: #D8D6D3;
+      --c03-turquesa: #2BB5C6;
+      --c04-patina: #507D8A;
+      --c05-nevoa: #70ACCA;
+      --c06-medio: #266A9C;
+      --c07-profundo: #10466B;
+      --c08-petroleo: #002D3B;
+      --terracota: #B85D3B;
+      --madeira: #6E472B;
+    }
+    .fv-atelie * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    
+    .fv-atelie .font-serif-gestalt {
+      font-family: Georgia, 'Times New Roman', serif;
+    }
+    .fv-atelie .glass-panel {
+      background: rgba(18, 25, 31, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(216, 214, 211, 0.16);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    .fv-atelie .glass-warm {
+      background: rgba(34, 24, 18, 0.84);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(218, 165, 128, 0.22);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+    }
+    .fv-atelie .tool-btn {
+      transition: all 240ms cubic-bezier(.22,.61,.36,1);
+    }
+    .fv-atelie .tool-btn.active {
+      background: linear-gradient(135deg, rgba(184, 93, 59, 0.36), rgba(43, 181, 198, 0.22));
+      border-color: #2BB5C6;
+      box-shadow: 0 0 0 1px rgba(43, 181, 198, 0.45), 0 8px 20px rgba(0, 0, 0, 0.35);
+      transform: translateY(-1px);
+    }
+    .fv-atelie .sub-pill {
+      transition: all 180ms cubic-bezier(.22,.61,.36,1);
+    }
+    .fv-atelie .sub-pill.active {
+      background-color: #2BB5C6;
+      color: #002D3B;
+      font-weight: 600;
+    }
+    .fv-atelie #canvas-container {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+    .fv-atelie #canvas-container.sculpting {
+      cursor: crosshair;
+    }
+    /* Custom subtle scrollbar */
+    .fv-atelie ::-webkit-scrollbar { width: 5px; height: 5px; }
+    .fv-atelie ::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); }
+    .fv-atelie ::-webkit-scrollbar-thumb { background: rgba(216,214,211,0.3); border-radius: 9999px; }
+  
+.fv-atelie { position: relative; flex: 1 1 auto; min-height: 0; height: 100%; width: 100%; overflow: hidden; isolation: isolate; background-color: #16110d; color: var(--c01-luz); font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+.fv-atelie .atelie-fallback { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: #e7d9c8; z-index: 5; }
+
+/* Interface compacta: painéis laterais só abrem sob demanda. */
+.fv-atelie #ui-left-panel, .fv-atelie #ui-right-panel { display: none; }
+.fv-atelie[data-panel="left"] #ui-left-panel, .fv-atelie[data-panel="right"] #ui-right-panel { display: flex; }
+.fv-atelie #ui-left-panel.hidden, .fv-atelie #ui-right-panel.hidden { display: none !important; }
+.fv-atelie .tool-btn img { width: 20px; height: 20px; object-fit: contain; }
+.fv-atelie #ui-header button[aria-expanded="true"] { background: #2BB5C6; color: #002D3B; font-weight: 600; }
+.fv-atelie .fv-atelie-root h2, .fv-atelie .fv-atelie-root h3 { color: #fef3c7; margin: 0; letter-spacing: normal; }
+.fv-atelie .fv-atelie-root h2#practice-step-title { font-size: .95rem; }

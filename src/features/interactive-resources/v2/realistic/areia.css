@@ -1,0 +1,47 @@
+
+/* ---------- Experiência imersiva (cena em tela cheia + Barra Imersiva) ---------- */
+.fv-areia .immersive-experience{position:absolute;inset:0;background:#1d1814;overflow:hidden;font-family:var(--font-sans)}
+.fv-areia .scene-full{position:absolute;inset:0}
+.fv-areia .scene-full .collection-scene,.fv-areia .scene-full .realistic-host{width:100%;height:100%}
+.fv-areia .scene-full .collection-scene canvas{width:100%;height:100%;display:block;touch-action:none}
+.fv-areia .imv-status{position:absolute;z-index:2147482980;top:70px;left:0;right:0;margin-inline:auto;width:max-content;max-width:calc(100% - 40px);padding:9px 15px;border-radius:999px;font:500 12.5px/1.35 var(--imv-font);text-align:center;pointer-events:none}
+.fv-areia.imv-collapsed .imv-status{top:16px}
+.fv-areia .imv-select{height:34px;border-radius:10px;border:1px solid var(--imv-line);background:transparent;color:var(--imv-fg);font:600 12px var(--imv-font);padding:0 8px;cursor:pointer}
+.fv-areia .imv-select option{background:#241d17;color:#f6eee4}
+.fv-areia .imv-form{display:grid;gap:12px;color:var(--imv-fg)}
+.fv-areia .imv-form label{display:grid;gap:8px;font:500 13px/1.4 var(--imv-serif)}
+.fv-areia .imv-form textarea{min-height:130px;resize:vertical;border-radius:10px;border:1px solid var(--imv-line);background:rgba(0,0,0,.18);color:var(--imv-fg);padding:10px;font:13px/1.5 var(--imv-font)}
+.fv-areia .imv-form select{height:36px;border-radius:9px;border:1px solid var(--imv-line);background:rgba(0,0,0,.18);color:var(--imv-fg);padding:0 8px;font:12.5px var(--imv-font)}
+.fv-areia .imv-form select option{background:#241d17}
+.fv-areia .imv-form input[type=range]{width:100%;accent-color:var(--imv-accent)}
+.fv-areia .imv-row{display:flex;flex-wrap:wrap;gap:6px}
+.fv-areia .imv-note{margin:0;font-size:11.5px;line-height:1.55;color:var(--imv-muted);display:block}
+.fv-areia .imv-note svg{display:inline;vertical-align:-2px}
+.fv-areia .imv-lead{margin:0;font:400 14px/1.5 var(--imv-serif);color:var(--imv-fg)}
+.fv-areia .imv-quote{margin:4px 0 0;font:italic 13px/1.5 var(--imv-serif);color:var(--imv-muted)}
+.fv-areia .imv-eyebrow{font:700 9.5px var(--imv-font);letter-spacing:.14em;color:var(--imv-accent)}
+.fv-areia .imv-form.sand-observations{margin:0;padding:0;border:0;background:transparent}
+.fv-areia .imv-form.sand-observations ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.fv-areia .imv-form.sand-observations li{display:flex;justify-content:space-between;font-size:12.5px;border-bottom:1px dashed var(--imv-line);padding:4px 0;color:var(--imv-fg)}
+.fv-areia .imv-form .question-card{background:rgba(255,244,230,.08);color:var(--imv-fg);border:1px solid var(--imv-line)}
+.fv-areia .imv-form .question-card small{color:var(--imv-accent)}
+.fv-areia .imv-form .question-card em{color:var(--imv-muted)}
+.fv-areia .realistic-host .realistic-loading{z-index:5}
+
+/* ---------- Caixa de areia: coleção, seleção e observação ---------- */
+.fv-areia .sand-collection{display:grid;gap:14px}
+.fv-areia .sand-collection section{display:grid;gap:8px}
+.fv-areia .sand-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.fv-areia .sand-item{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 4px 8px;border-radius:12px;border:1px solid var(--imv-line);background:rgba(255,244,230,.05);color:var(--imv-fg);font:600 11px var(--imv-font);cursor:pointer}
+.fv-areia .sand-item img,.fv-areia .sand-thumb-fallback{width:64px;height:64px;object-fit:contain;display:block}
+.fv-areia .sand-item:hover{background:rgba(255,244,230,.12)}
+.fv-areia .sand-item.is-active{border-color:var(--imv-accent);background:rgba(226,176,122,.18);box-shadow:inset 0 0 0 1px var(--imv-accent)}
+.fv-areia .sand-chip{padding-left:4px}
+.fv-areia .sand-chip img{width:28px;height:28px;object-fit:contain;margin:-2px 0}
+.fv-areia .sand-selection{position:absolute;z-index:2147482985;left:0;right:0;bottom:66px;margin-inline:auto;width:max-content;max-width:calc(100% - 20px);display:flex;align-items:center;gap:6px;padding:6px;border-radius:14px;overflow-x:auto;font:500 12.5px var(--imv-font)}
+.fv-areia .sand-selection img{width:34px;height:34px;object-fit:contain}
+.fv-areia .sand-sel-label{font:600 13px var(--imv-serif);padding:0 8px 0 2px;white-space:nowrap}
+.fv-areia .sand-voice{display:flex;gap:6px;align-items:center}
+.fv-areia .sand-voice input,.fv-areia .imv-input{height:34px;min-width:min(320px,60vw);border-radius:10px;border:1px solid var(--imv-line);background:rgba(0,0,0,.22);color:var(--imv-fg);padding:0 10px;font:13px var(--imv-font)}
+.fv-areia .imv-form .imv-input{min-width:0;width:100%}
+.fv-areia.imv-collapsed .sand-selection{opacity:0;pointer-events:none}

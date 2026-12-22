@@ -57,10 +57,38 @@ const nextConfig = {
       });
     }
 
+    // Ambientes HTML autônomos (public/ambientes-html): carregam three.js,
+    // Tailwind e fontes por CDN e são abertos num iframe do próprio site.
+    // Esta regra vem depois da global e sobrescreve só essas chaves.
+    const standaloneEnvironmentHeaders = [
+      { key: "X-Frame-Options", value: "SAMEORIGIN" },
+      {
+        key: "Content-Security-Policy",
+        value: [
+          "default-src 'self'",
+          "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com",
+          "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+          "font-src 'self' data: https://fonts.gstatic.com",
+          "img-src 'self' blob: data:",
+          "media-src 'self' blob: data:",
+          "connect-src 'self' blob: data: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com",
+          "worker-src 'self' blob:",
+          "object-src 'none'",
+          "base-uri 'self'",
+          "form-action 'none'",
+          "frame-ancestors 'self'",
+        ].join("; ") + ";",
+      },
+    ];
+
     return [
       {
         source: "/(.*)",
         headers: securityHeaders,
+      },
+      {
+        source: "/ambientes-html/:path*",
+        headers: standaloneEnvironmentHeaders,
       },
     ];
   },

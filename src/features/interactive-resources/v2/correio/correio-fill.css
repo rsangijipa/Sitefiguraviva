@@ -1,0 +1,7 @@
+/* O Território ocupa toda a janela do recurso, como os ambientes imersivos. */
+.fv-resources[data-resource-key="correio-das-palavras-nao-ditas"] .fv-content,
+.fv-resources[data-resource-key="correio-das-palavras-nao-ditas"] .fv-stage-grid,
+.fv-resources[data-resource-key="correio-das-palavras-nao-ditas"] .fv-stage { display:flex; flex-direction:column; flex:1 1 auto; min-height:0; }
+.fv-resources[data-resource-key="correio-das-palavras-nao-ditas"] .fv-content { max-width:none; padding:0; width:100%; }
+.fv-resources[data-resource-key="correio-das-palavras-nao-ditas"] .fv-stage { padding:0; border-radius:0; background:#140c07; width:100%; max-width:none; }
+.fv-resources[data-resource-key="correio-das-palavras-nao-ditas"] .fv-editorial-notice { margin:0; padding:4px 12px; font-size:.75rem; border-radius:0; }

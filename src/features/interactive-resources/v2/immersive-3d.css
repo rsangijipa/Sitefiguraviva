@@ -1,0 +1,8 @@
+.fv-cards--3d { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.fv-catalog-section { margin-top: 36px; }
+.fv-catalog-section + .fv-catalog-section { padding-top: 28px; border-top: 1px solid var(--fv-nevoa); }
+.fv-catalog-section-head { margin-bottom: 4px; }
+.fv-catalog-section-head > h2 { margin: 0; }
+.fv-catalog-section-head > p { margin: 6px 0 0; color: var(--fv-pedra); }
+.fv-catalog-group > h3 { margin-bottom: 14px; }
+.fv-catalog-heading > h3 { margin: 0; }

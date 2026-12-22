@@ -1,0 +1,20 @@
+.stage {
+  position: absolute;
+  inset: 0;
+}
+
+.fallback {
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.stage[data-tree-ready="false"] .canvas {
+  visibility: hidden;
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y pinch-zoom;
+}

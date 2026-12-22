@@ -1,0 +1,14 @@
+/* Casa da Árvore das Emoções — estilos locais da cena realista. */
+.fv-arvore { position: relative; flex: 1 1 auto; min-height: 0; height: 100%; width: 100%; background: #1d1814; overflow: hidden; isolation: isolate; font-family: var(--font-sans), system-ui, sans-serif; color: #f6eee4; }
+.fv-arvore .collection-scene { width: 100%; height: 100%; }
+.fv-arvore .collection-scene canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+.realistic-host { position: absolute; inset: 0; }
+.realistic-loading { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: radial-gradient(circle at 50% 45%, #3a2f25 0%, #1d1814 70%); color: #f1e3cf; font-size: 13px; letter-spacing: .02em; text-align: center; padding: 24px; }
+.realistic-loading-ring { width: 42px; height: 42px; border-radius: 50%; border: 2px solid #f1e3cf33; border-top-color: #e2b07a; animation: realSpin 1.1s linear infinite; }
+.realistic-loading-bar { width: min(260px, 70%); height: 3px; border-radius: 3px; background: #f1e3cf22; overflow: hidden; }
+.realistic-loading-bar i { display: block; height: 100%; background: linear-gradient(90deg, #c8814f, #f0c48a); transition: width .35s ease; }
+@keyframes realSpin { to { transform: rotate(360deg); } }
+.fv-arvore .imv-select { background: transparent; color: inherit; border: 1px solid var(--imv-line); border-radius: 10px; min-height: 36px; padding: 0 8px; }
+.fv-arvore .imv-select option { color: #1f2a2e; }
+.fv-arvore .arvore-status { position: absolute; z-index: 20; left: 50%; top: 70px; transform: translateX(-50%); padding: 8px 14px; border-radius: 10px; font-size: .85rem; }
+@media (prefers-reduced-motion: reduce) { .realistic-loading-ring { animation: none; } }
