@@ -21,22 +21,11 @@ export interface StandaloneEnvironment {
 
 export const STANDALONE_ENV_DIR = "/ambientes-html";
 export const STANDALONE_ENV_PATH = "/recursos/ambientes-html";
-export const CORREIO_ENVIRONMENT_SLUG = "correio-das-palavras-nao-ditas";
-export const kitchenEnvironment = {
-  slug: "cozinha-das-descobertas",
-  title: "Cozinha das Descobertas",
-  tagline: "Receitas interativas",
-  description: "Explore a cozinha 3D e siga as etapas para preparar uma sopa ou uma salada.",
-  file: "cozinha-das-descobertas.html",
-  cover: "/brand/recursos/ambientes-3d/cozinha.webp",
-  tint: ["#765339", "#d9b469"],
-} satisfies StandaloneEnvironment;
 const COVER_DIR = "/brand/recursos/ambientes-html";
 
 const env = (item: Omit<StandaloneEnvironment, "cover">): StandaloneEnvironment => ({ ...item, cover: `${COVER_DIR}/${item.slug}.webp` });
 
 export const standaloneEnvironments: readonly StandaloneEnvironment[] = [
-  kitchenEnvironment,
   env({
     slug: "casa-da-arvore-das-emocoes",
     title: "Casa da Árvore das Emoções",
@@ -52,22 +41,6 @@ export const standaloneEnvironments: readonly StandaloneEnvironment[] = [
     description: "Modele, alise e marque um vaso de argila no torno, sem pressa e sem modelo certo.",
     file: "atelie-do-gesto-lento.html",
     tint: ["#5a3b28", "#c98f62"],
-  }),
-  env({
-    slug: CORREIO_ENVIRONMENT_SLUG,
-    title: "Correio das Palavras Não Ditas",
-    tagline: "Agência postal do que ficou guardado",
-    description: "Escreva, desenhe ou grave uma carta e decida, com calma, o que fazer com ela.",
-    file: "correio-das-palavras-nao-ditas.html",
-    tint: ["#4b3a2a", "#d8b46a"],
-  }),
-  env({
-    slug: "lago-3d-interativo",
-    title: "Lago 3D Interativo",
-    tagline: "Reflexos, peixes e autoestima",
-    description: "Reflexos, peixes e afirmações para olhar para si com gentileza, no ritmo da água.",
-    file: "lago-3d-interativo.html",
-    tint: ["#1f4f63", "#8cc0c4"],
   }),
 ];
 

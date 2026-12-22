@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 import type { LucideProps } from "lucide-react";
-import { Orbit, BookOpen, Boxes, Circle, Fingerprint, Flame, Hand, Leaf, Lightbulb, Mail, MessageCircle, PenLine, Sprout, TreePine, Users, Waves, Wind } from "lucide-react";
+import { BookOpen, Boxes, Circle, Fingerprint, Flame, Hand, Leaf, Lightbulb, Mail, MessageCircle, PenLine, Sprout, TreePine, Waves, Wind } from "lucide-react";
 
 export type ResourceCategory = "APRENDER" | "EXPERIMENTAR" | "PERCEBER" | "PAUSAR";
 export type ResourceStatus = "available" | "coming-soon";
@@ -39,18 +39,18 @@ export const resourceCatalog: ResourceDefinition[] = [
   entry({ slug: "igarape", title: "Igarapé", description: "Toque a água e acompanhe suas ondulações.", category: "PAUSAR", access: "public", visibility: "published", duration: "livre", icon: Waves, modes: ["agua", "estatico"] }),
   entry({ slug: "caixa-de-areia", title: "Caixa de Areia", description: "Monte uma cena com miniaturas e areia e descreva o que você percebe nela.", category: "EXPERIMENTAR", access: "public", visibility: "published", duration: "livre", icon: Boxes, modes: ["caixa"] }),
   entry({ slug: "jardim-dos-ciclos", title: "Jardim dos Ciclos", description: "Plante, cuide e observe a passagem do tempo em um jardim 3D.", category: "EXPERIMENTAR", access: "public", visibility: "published", duration: "livre", icon: Sprout, modes: ["jardim"] }),
-  entry({ slug: "lago-3d", title: "Lago 3D", description: "Reflexos, peixes e afirmações para olhar para si com gentileza.", category: "EXPERIMENTAR", access: "public", visibility: "published", duration: "livre", icon: Waves, modes: ["lago"] }),
+  entry({ slug: "lago-3d", title: "Lago 3D", description: "Reflexos, peixes e afirmações para olhar para si com gentileza.", category: "EXPERIMENTAR", access: "public", visibility: "hidden", duration: "livre", icon: Waves, modes: ["lago"] }),
   entry({ slug: "casa-da-arvore", title: "Casa da Árvore das Emoções", description: "Escolha um sentir e observe a luz, o vento e o céu da clareira mudarem.", category: "EXPERIMENTAR", access: "public", visibility: "published", duration: "livre", icon: TreePine, modes: ["clareira"] }),
   entry({ slug: "atelie-do-gesto-lento", title: "Ateliê do Gesto Lento", description: "Modele, alise e marque um vaso de argila, sem pressa e sem modelo certo.", category: "EXPERIMENTAR", access: "public", visibility: "published", duration: "livre", icon: Hand, modes: ["torno"] }),
   entry({ slug: "santuario-zen", title: "Santuário Zen", description: "Velas, incenso e tigela tibetana em uma sala de meditação ao entardecer.", category: "PAUSAR", access: "public", visibility: "published", duration: "livre", icon: Flame, modes: ["santuario"] }),
-  entry({ slug: "correio-das-palavras-nao-ditas", title: "Correio das Palavras Não Ditas", description: "Escreva, desenhe ou grave uma carta e decida o que fazer com ela.", category: "EXPERIMENTAR", access: "public", visibility: "published", duration: "livre", icon: Mail, modes: ["correio"] }),
+  entry({ slug: "correio-das-palavras-nao-ditas", title: "Correio das Palavras Não Ditas", description: "Escreva, desenhe ou grave uma carta e decida o que fazer com ela.", category: "EXPERIMENTAR", access: "public", visibility: "hidden", duration: "livre", icon: Mail, modes: ["correio"] }),
   entry({ slug: "laboratorio-fenomenologico", title: "Laboratório Fenomenológico", description: "Explore descrição e leitura de trechos revisados.", category: "APRENDER", access: "formation", visibility: "draft", duration: "8–12 min", icon: BookOpen, modes: ["laboratorio"], saves: true }),
   entry({ slug: "atelie-do-experimento", title: "Ateliê do Experimento", description: "Construa uma proposta a partir de um microcaso.", category: "APRENDER", access: "formation", visibility: "draft", duration: "10–15 min", icon: BookOpen, modes: ["atelie"], saves: true }),
   entry({ slug: "escuta-dialogica", title: "Escuta Dialógica", description: "Escreva uma resposta e compare possibilidades.", category: "APRENDER", access: "formation", visibility: "draft", duration: "5–10 min", icon: MessageCircle, modes: ["escuta"], saves: true }),
 ];
 /** Ambientes em 3D: ficam fora da lista principal e reunidos na página própria. */
 export const IMMERSIVE_3D_PATH = "/recursos/ambientes-3d";
-const IMMERSIVE_3D_SLUGS: readonly string[] = ["caixa-de-areia", "jardim-dos-ciclos", "lago-3d", "casa-da-arvore", "atelie-do-gesto-lento", "santuario-zen", "correio-das-palavras-nao-ditas", "igarape"];
+const IMMERSIVE_3D_SLUGS: readonly string[] = ["caixa-de-areia", "jardim-dos-ciclos", "casa-da-arvore", "atelie-do-gesto-lento", "santuario-zen", "igarape"];
 export function is3dResource(resource: Pick<ResourceDefinition, "slug">): boolean { return IMMERSIVE_3D_SLUGS.includes(resource.slug); }
 export interface ResourceDestination { slug: string; mode?: string }
 export const resourceAliases: Record<string, ResourceDestination> = {

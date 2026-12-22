@@ -6,7 +6,6 @@ import styles from "./Immersive3DBanner.module.css";
 const previews = [
   { title: "Igarapé", image: "igarape.webp" },
   { title: "Ateliê do Gesto Lento", image: "atelie.webp" },
-  { title: "Lago 3D", image: "lago.webp" },
 ];
 
 export function Immersive3DBanner() {

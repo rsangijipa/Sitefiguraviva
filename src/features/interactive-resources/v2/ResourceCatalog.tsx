@@ -1,9 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, CookingPot } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { resourceCatalog,resourceHref,isPublicResource,is3dResource,type ResourceCategory,type ResourceDefinition } from "@/components/resources/resourceCatalog";
-import { CORREIO_ENVIRONMENT_SLUG, kitchenEnvironment, standaloneEnvironmentHref } from "./ambientes-html/catalog";
 import { Button } from "./ui";
 import { IllustrationSlot } from "./illustration/IllustrationSlot";
 import { SLOTS,conceptSlot } from "./illustration/slots";
@@ -23,10 +22,8 @@ const COVERS={
  chegada:{path:"/brand/recursos/chegada/abertura.webp",ratio:"16:9" as const,alt:"",brief:""},"mapa-do-corpo":conceptSlot("corpo"),"roda-das-emocoes":conceptSlot("polaridades"),
  "necessidades-agora":conceptSlot("presenca"),"paisagem-de-pensamentos":conceptSlot("territorio"),
  igarape:{path:"/brand/recursos/ambientes-3d/igarape.webp",ratio:"16:9" as const,alt:"",brief:""},
- "sons-para-awareness":SLOTS.practice("ouvir"),"sala-de-pausa":SLOTS.practice("respirar"),"caixa-de-areia":conceptSlot("campo"),"jardim-dos-ciclos":conceptSlot("autorregulacao"),"lago-3d":SLOTS.practice("desacelerar"),"casa-da-arvore":conceptSlot("territorio"),"santuario-zen":SLOTS.practice("respirar"),
+ "sons-para-awareness":SLOTS.practice("ouvir"),"sala-de-pausa":SLOTS.practice("respirar"),"caixa-de-areia":conceptSlot("campo"),"jardim-dos-ciclos":conceptSlot("autorregulacao"),"casa-da-arvore":conceptSlot("territorio"),"santuario-zen":SLOTS.practice("respirar"),
  "atelie-do-gesto-lento":{path:"/brand/recursos/ambientes-3d/atelie.webp",ratio:"16:9" as const,alt:"",brief:""},
- [CORREIO_ENVIRONMENT_SLUG]:{path:"/brand/recursos/ambientes-3d/correio.webp",ratio:"16:9" as const,alt:"",brief:""},
- [kitchenEnvironment.slug]:{path:kitchenEnvironment.cover,ratio:"16:9" as const,alt:"",brief:""},
  "laboratorio-fenomenologico":conceptSlot("descricao"),"atelie-do-experimento":conceptSlot("ajustamento"),"escuta-dialogica":conceptSlot("eu-tu"),
 };
 const SECTIONS:{id:string;title:string;hint:string;categories:ResourceCategory[]}[]=[
@@ -49,20 +46,9 @@ export function ResourceCatalog({formation=false,preview=false,released=[],view=
    ...item,
    href:preview ? `/portal/recursos/${item.slug}?previa=1`
     : formation ? `/portal/recursos/${item.slug}`
-    : isImmersiveGallery && item.slug===CORREIO_ENVIRONMENT_SLUG ? standaloneEnvironmentHref(item)
     : resourceHref(item),
    action:preview && item.visibility==="draft" ? "Abrir prévia" : "Abrir recurso",
   }));
- if(isImmersiveGallery) items.push({
-  slug:kitchenEnvironment.slug,
-  title:kitchenEnvironment.title,
-  description:kitchenEnvironment.description,
-  href:standaloneEnvironmentHref(kitchenEnvironment),
-  category:"EXPERIMENTAR",
-  duration:"livre",
-  icon:CookingPot,
-  action:"Abrir recurso",
- });
  const available=CATEGORIES.filter(value=>items.some(item=>item.category===value));
  const filtered=items.filter(item=>{
   if(category && item.category!==category)return false;

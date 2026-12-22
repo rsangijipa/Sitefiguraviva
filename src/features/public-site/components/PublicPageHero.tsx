@@ -6,8 +6,8 @@ interface PublicPageHeroProps {
   actions?: ReactNode; visual?: ReactNode; backgroundImage?: string;
 }
 export default function PublicPageHero({ eyebrow, title, description, notice, actions, visual, backgroundImage }: PublicPageHeroProps) {
-  return <header className={styles.hero} data-public-hero>
-    {backgroundImage && <div className={styles.artwork} aria-hidden="true"><Image src={backgroundImage} alt="" fill sizes="100vw" priority className="object-cover object-center" /></div>}
+  return <header className={`${styles.hero} ${backgroundImage ? styles.hasBackground : ""}`} data-public-hero>
+    {backgroundImage && <div className={styles.artwork} aria-hidden="true"><Image src={backgroundImage} alt="" fill sizes="100vw" priority className="object-cover object-right" /></div>}
     <div className={styles.layout}>
       <div className={styles.copy}>
         {eyebrow && <p className={styles.eyebrow}>{eyebrow}</p>}

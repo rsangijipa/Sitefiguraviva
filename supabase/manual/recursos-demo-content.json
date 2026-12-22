@@ -3394,46 +3394,6 @@
     "audio": [],
     "artApprovalId": null
   },
-  "lago-3d": {
-    "schemaVersion": 1,
-    "resourceKey": "lago-3d",
-    "items": [
-      {
-        "deck": "",
-        "format": "",
-        "prompt": "",
-        "teacherResponse": "",
-        "segments": [],
-        "alternatives": [],
-        "relatedConcepts": [],
-        "references": [],
-        "asset": "",
-        "license": "",
-        "id": "lago-3d-1",
-        "kind": "guidance",
-        "title": "Olhar o lago",
-        "text": "Arraste para girar a vista e observe os reflexos na água. Você pode ficar só olhando, sem fazer nada."
-      },
-      {
-        "deck": "",
-        "format": "",
-        "prompt": "",
-        "teacherResponse": "",
-        "segments": [],
-        "alternatives": [],
-        "relatedConcepts": [],
-        "references": [],
-        "asset": "",
-        "license": "",
-        "id": "lago-3d-2",
-        "kind": "guidance",
-        "title": "O peixe luminoso",
-        "text": "De tempos em tempos um peixe luminoso atravessa o lago. Se quiser, toque nele para ler uma afirmação e guardá-la."
-      }
-    ],
-    "audio": [],
-    "artApprovalId": null
-  },
   "casa-da-arvore": {
     "schemaVersion": 1,
     "resourceKey": "casa-da-arvore",
@@ -3549,46 +3509,6 @@
         "kind": "guidance",
         "title": "Olhar de outros lugares",
         "text": "Troque o ponto de vista no menu superior ou arraste para girar a sala. Não há nada a fazer."
-      }
-    ],
-    "audio": [],
-    "artApprovalId": null
-  },
-  "correio-das-palavras-nao-ditas": {
-    "schemaVersion": 1,
-    "resourceKey": "correio-das-palavras-nao-ditas",
-    "items": [
-      {
-        "deck": "",
-        "format": "",
-        "prompt": "",
-        "teacherResponse": "",
-        "segments": [],
-        "alternatives": [],
-        "relatedConcepts": [],
-        "references": [],
-        "asset": "",
-        "license": "",
-        "id": "correio-das-palavras-nao-ditas-1",
-        "kind": "guidance",
-        "title": "Escrever uma carta",
-        "text": "Toque no balcão ou use Escrever carta. Você pode escrever, desenhar ou gravar a voz. Expressar não obriga a enviar."
-      },
-      {
-        "deck": "",
-        "format": "",
-        "prompt": "",
-        "teacherResponse": "",
-        "segments": [],
-        "alternatives": [],
-        "relatedConcepts": [],
-        "references": [],
-        "asset": "",
-        "license": "",
-        "id": "correio-das-palavras-nao-ditas-2",
-        "kind": "guidance",
-        "title": "Decidir o destino",
-        "text": "Deixe a carta flutuando, guarde-a num dos 6 nichos ou guarde sem enviar. As cartas ficam somente neste navegador."
       }
     ],
     "audio": [],
