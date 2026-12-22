@@ -4,7 +4,7 @@ export const RESOURCE_KEYS = [
   "cartas-gestalticas", "figura-e-fundo", "ciclo-do-contato", "fronteiras-de-contato",
   "casoteca", "polaridades-e-cadeiras", "chegada", "mapa-do-corpo", "roda-das-emocoes",
   "necessidades-agora", "paisagem-de-pensamentos", "sons-para-awareness", "sala-de-pausa",
-  "igarape", "laboratorio-fenomenologico", "atelie-do-experimento", "escuta-dialogica", "ambientes-imersivos",
+  "igarape", "laboratorio-fenomenologico", "atelie-do-experimento", "escuta-dialogica", "ambientes-imersivos", "caixa-de-areia", "jardim-dos-ciclos", "lago-3d", "casa-da-arvore", "atelie-do-gesto-lento", "santuario-zen", "correio-das-palavras-nao-ditas",
 ] as const;
 export type ResourceKey = typeof RESOURCE_KEYS[number];
 export const ResourceKeySchema = z.enum(RESOURCE_KEYS);

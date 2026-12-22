@@ -44,7 +44,7 @@ export function ResourceShell({ resource, version, concepts, onNavigateAway, onF
   const { theme, toggle: toggleTheme } = useTheme();
   const isRiver=resource.slug==="igarape";
   const isPause=resource.slug==="sala-de-pausa";
-  const isWorlds=resource.slug==="ambientes-imersivos";
+  const isWorlds=resource.slug==="ambientes-imersivos" || resource.slug==="caixa-de-areia" || resource.slug==="jardim-dos-ciclos" || resource.slug==="lago-3d" || resource.slug==="casa-da-arvore" || resource.slug==="atelie-do-gesto-lento" || resource.slug==="santuario-zen" || resource.slug==="correio-das-palavras-nao-ditas";
   const isWheel=resource.slug==="roda-das-emocoes" || resource.slug==="mapa-do-corpo" || resource.slug==="sala-de-pausa";
   const focusedCards=resource.slug==="cartas-gestalticas";
   const focusedImmersive=["ciclo-do-contato","mapa-do-corpo","roda-das-emocoes","necessidades-agora","paisagem-de-pensamentos","sons-para-awareness","sala-de-pausa","igarape"].includes(resource.slug);

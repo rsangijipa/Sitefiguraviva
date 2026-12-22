@@ -144,7 +144,7 @@ export function LagoScene() {
     </nav>
     <div id="affirmation-modal" className="fv-lg-modal hidden" role="dialog" aria-modal="true" aria-labelledby="aff-title">
       <div className="fv-lg-dialog fv-lg-dialog--wide">
-        <div className="fv-lg-aff-image"><img id="aff-image" src="" alt="Ilustração contemplativa" /><span id="aff-category" className="fv-label">Autoestima</span><button type="button" id="btn-close-aff" className="fv-chip" aria-label="Fechar mensagem">Fechar</button></div>
+        <div className="fv-lg-aff-image"><img id="aff-image" alt="Ilustração contemplativa" /><span id="aff-category" className="fv-label">Autoestima</span><button type="button" id="btn-close-aff" className="fv-chip" aria-label="Fechar mensagem">Fechar</button></div>
         <h2 id="aff-title">Encontro com o peixe luminoso</h2>
         <blockquote className="fv-lg-quote"><p id="aff-quote" /><footer id="aff-author" /></blockquote>
         <div id="aff-secondary-box" className="fv-lg-note"><strong id="aff-extra-label">Afirmação complementar</strong><p id="aff-extra-quote" /><p id="aff-reflection" /></div>

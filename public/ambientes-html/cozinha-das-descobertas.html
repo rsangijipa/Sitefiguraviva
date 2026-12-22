@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cozinha das Descobertas</title>
+  <link rel="stylesheet" href="./cozinha/cozinha.css">
+  <script type="module" src="./cozinha/cozinha.js"></script>
+</head>
+<body>
+  <main class="kitchen">
+    <canvas id="webgl-canvas" class="scene" hidden aria-label="Cozinha 3D. Arraste para explorar ou use os botões de câmera."></canvas>
+    <div id="object-tooltip" class="tooltip" hidden aria-hidden="true"></div>
+
+    <header class="toolbar">
+      <a id="btn-launcher" href="/recursos/ambientes-3d">Ambientes Imersivos</a>
+      <div class="tools">
+        <button id="sound" type="button" aria-pressed="false" hidden>Som</button>
+        <button id="settings-open" type="button" aria-haspopup="dialog" hidden>Ajustes</button>
+      </div>
+    </header>
+
+    <section id="controls" class="dock" aria-label="Preparo da receita">
+      <p id="scene-status" hidden role="status"></p>
+      <div id="cameras" class="cameras" role="group" aria-label="Vistas da cozinha" hidden>
+        <button type="button" data-camera="counter" aria-pressed="true">Bancada</button>
+        <button type="button" data-camera="stove" aria-pressed="false">Fogão</button>
+        <button type="button" data-camera="bowls" aria-pressed="false">Tigelas</button>
+        <button type="button" data-camera="wide" aria-pressed="false">Visão geral</button>
+      </div>
+      <div class="recipe">
+        <div>
+          <label for="recipe">Receita</label>
+          <select id="recipe" disabled>
+            <option value="sopa">Sopa do Acolhimento</option>
+            <option value="salada">Salada das Cores e Frescor</option>
+          </select>
+        </div>
+        <p id="progress"></p>
+        <p id="instruction" role="status"></p>
+        <div class="actions">
+          <button id="recipe-action" class="primary" type="button" disabled>Preparando a cozinha…</button>
+          <button id="notes-open" type="button" aria-haspopup="dialog" disabled>Caderno</button>
+        </div>
+      </div>
+    </section>
+    <noscript>Ative o JavaScript para explorar a cozinha e preparar as receitas.</noscript>
+
+    <dialog id="notes" aria-labelledby="notes-title">
+      <header><h2 id="notes-title">Caderno culinário</h2><form method="dialog"><button>Fechar</button></form></header>
+      <ol id="recipe-steps"></ol>
+      <label for="cook-notes">O que você percebeu durante o preparo?</label>
+      <textarea id="cook-notes" rows="4" maxlength="3000"></textarea>
+      <p class="muted">A reflexão fica salva neste navegador.</p>
+      <div class="actions">
+        <button id="save-note" class="primary" type="button">Salvar reflexão</button>
+        <button id="reset-recipe" type="button">Reiniciar receita</button>
+      </div>
+      <p id="note-status" role="status"></p>
+    </dialog>
+
+    <dialog id="settings" aria-labelledby="settings-title">
+      <header><h2 id="settings-title">Ajustes da cena</h2><form method="dialog"><button>Fechar</button></form></header>
+      <label for="quality">Qualidade gráfica</label>
+      <select id="quality">
+        <option value="leve">Leve</option>
+        <option value="equilibrado">Equilibrada</option>
+        <option value="ultra">Alta</option>
+      </select>
+      <label><input id="effects" type="checkbox"> Vapor e bolhas</label>
+      <label><input id="flame" type="checkbox"> Chama do fogão</label>
+      <label><input id="motion" type="checkbox"> Movimento ambiente</label>
+    </dialog>
+  </main>
+</body>
+</html>

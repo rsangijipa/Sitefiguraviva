@@ -1,0 +1,19 @@
+/* O Território ocupa toda a janela do recurso, como os ambientes imersivos. */
+.fv-resources[data-resource-key="lago-3d"] .fv-content,
+.fv-resources[data-resource-key="lago-3d"] .fv-stage-grid,
+.fv-resources[data-resource-key="lago-3d"] .fv-stage { display:flex; flex-direction:column; flex:1 1 auto; min-height:0; }
+.fv-resources[data-resource-key="lago-3d"] .fv-content { max-width:none; padding:0; width:100%; }
+.fv-resources[data-resource-key="lago-3d"] .fv-stage { padding:0; border-radius:0; background:var(--fv-areia); width:100%; max-width:none; }
+.fv-resources[data-resource-key="lago-3d"] .fv-editorial-notice { margin:0; padding:4px 12px; font-size:.75rem; border-radius:0; }
+
+/* Cena dentro da janela do recurso (o cabeçalho com "Recursos" continua visível) e controles no mesmo padrão dos demais recursos. */
+.fv-lago-stage { position: relative; flex: 1 1 auto; min-height: 0; height: 100%; width: 100%; overflow: hidden; isolation: isolate; background: #16231f; }
+.fv-lago-stage .fv-lg { position: absolute; inset: 0; }
+.fv-lago-stage .fv-chip { min-height: 34px; padding: 0 11px; border-radius: 10px; border: 1px solid rgba(255, 244, 230, .16); background: rgba(20, 16, 13, .55); color: #f6eee4; font: 600 12px var(--font-sans), system-ui, sans-serif; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 6px 18px rgba(0, 0, 0, .25); }
+.fv-lago-stage .fv-chip:hover:not(:disabled) { background: rgba(255, 244, 230, .16); }
+.fv-lago-stage .fv-lg .fv-chip[aria-pressed="true"], .fv-lago-stage .fv-lg .fv-chip.active { background: #e2b07a; color: #1f160e; border-color: transparent; }
+.fv-lago-stage .fv-lg-dock { gap: 4px; padding: 5px; border: 1px solid rgba(255, 244, 230, .16); border-radius: 14px; background: rgba(20, 16, 13, .5); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 10px 30px rgba(0, 0, 0, .28); }
+.fv-lago-stage .fv-lg-dock .fv-chip { background: transparent; border-color: transparent; box-shadow: none; }
+.fv-lago-stage .fv-lg-dock .fv-chip:hover:not(:disabled) { background: rgba(255, 244, 230, .12); }
+.fv-lago-stage .fv-lg-group { border-right-color: rgba(255, 244, 230, .16); }
+.fv-lago-stage .fv-lg-hint { padding: 5px 12px; border-radius: 10px; background: rgba(20, 16, 13, .5); color: rgba(246, 238, 228, .8); border: 1px solid rgba(255, 244, 230, .12); }

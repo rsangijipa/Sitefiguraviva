@@ -1,0 +1,902 @@
+.garden-scope {
+  --font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  --surface-glass: rgba(24, 20, 17, 0.78);
+  --surface-glass-strong: rgba(22, 18, 15, 0.88);
+  --surface-card: rgba(247, 240, 229, 0.07);
+  --surface-card-hover: rgba(247, 240, 229, 0.13);
+
+  --border-subtle: rgba(235, 221, 201, 0.18);
+  --border-accent: rgba(214, 155, 114, 0.58);
+
+  --text-primary: #f7f1e6;
+  --text-secondary: #d7ccbc;
+  --text-muted: #b5a795;
+
+  --accent-terracotta: #c87453;
+  --accent-terracotta-strong: #b46040;
+  --accent-gold: #dfba7c;
+  --accent-sage: #8da87c;
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+}
+
+.garden-scope *,
+.garden-scope *::before,
+.garden-scope *::after {
+  box-sizing: border-box;
+}
+
+.garden-scope {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background-color: #1c1814;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* CANVAS 3D FULLBLEED */
+.garden-scope .garden-canvas-wrapper {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+/* CAMADA EDITORIAL SOBREPOSTA */
+.garden-scope .garden-ui-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(14px, 2.2vw, 28px);
+}
+
+/* FOCO VISÍVEL PARA ACESSIBILIDADE POR TECLADO */
+.garden-scope button:focus-visible,
+.garden-scope input:focus-visible,
+.garden-scope textarea:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}
+
+/* CABEÇALHO */
+.garden-scope .garden-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  transition: opacity 0.4s ease;
+}
+
+.garden-scope .garden-header.is-faded .garden-brand {
+  opacity: 0.16;
+  pointer-events: none;
+}
+
+.garden-scope .garden-brand {
+  pointer-events: auto;
+  max-width: 420px;
+  text-shadow: 0 2px 18px rgba(14, 11, 8, 0.55);
+  transition: opacity 0.35s ease;
+}
+
+.garden-scope .garden-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(1.85rem, 3.2vw, 2.75rem);
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  line-height: 1.06;
+  color: #fcf7ee;
+}
+
+.garden-scope .garden-subtitle {
+  margin: 4px 0 10px;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(1rem, 1.35vw, 1.18rem);
+  color: #ebe0cf;
+  letter-spacing: 0.01em;
+}
+
+.garden-scope .garden-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 13px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-glass);
+  border: 1px solid var(--border-subtle);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  letter-spacing: 0.02em;
+}
+
+.garden-scope .status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--accent-sage);
+  box-shadow: 0 0 8px rgba(141, 168, 124, 0.75);
+}
+
+/* CONTROLES DE UTILIDADE TOPO DIREITO */
+.garden-scope .garden-utilities {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.garden-scope .util-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 13px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.garden-scope .util-btn:hover {
+  background: var(--surface-glass-strong);
+  border-color: var(--border-accent);
+  transform: translateY(-1px);
+}
+
+.garden-scope .util-btn.is-active {
+  background: rgba(196, 113, 78, 0.32);
+  border-color: var(--accent-gold);
+  color: #fffaf2;
+}
+
+/* FAIXA DE REORGANIZAÇÃO DE OBJETOS */
+.garden-scope .rearrange-banner {
+  pointer-events: auto;
+  align-self: center;
+  margin-top: 8px;
+  max-width: 720px;
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: var(--surface-glass-strong);
+  border: 1px solid var(--border-accent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34);
+}
+
+.garden-scope .rearrange-banner-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.garden-scope .rearrange-done-btn {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--accent-gold);
+  background: rgba(223, 186, 124, 0.18);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.garden-scope .rearrange-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.garden-scope .chip-btn {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.garden-scope .chip-btn:hover {
+  background: var(--surface-card-hover);
+  border-color: var(--accent-gold);
+}
+
+/* PAINEL LATERAL FLUTUANTE */
+.garden-scope .garden-side-panel {
+  pointer-events: auto;
+  position: absolute;
+  top: 92px;
+  right: clamp(14px, 2.2vw, 28px);
+  bottom: 96px;
+  width: min(370px, calc(100vw - 28px));
+  border-radius: var(--radius-lg);
+  background: var(--surface-glass-strong);
+  border: 1px solid var(--border-subtle);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 18px 46px rgba(10, 7, 5, 0.48);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.garden-scope .panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid rgba(235, 221, 201, 0.12);
+}
+
+.garden-scope .panel-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.48rem;
+  font-weight: 500;
+  color: #fdf8ef;
+  letter-spacing: 0.01em;
+}
+
+.garden-scope .panel-close-btn {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.garden-scope .panel-close-btn:hover {
+  background: var(--surface-card);
+  color: var(--text-primary);
+}
+
+.garden-scope .panel-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 18px 20px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(215, 204, 188, 0.28) transparent;
+}
+
+.garden-scope .panel-section {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.garden-scope .panel-intro {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.52;
+  color: var(--text-secondary);
+}
+
+/* CARDS DE SEMENTES */
+.garden-scope .seed-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.garden-scope .seed-card,
+.garden-scope .season-card {
+  width: 100%;
+  min-height: 44px;
+  text-align: left;
+  padding: 12px 13px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+}
+
+.garden-scope .seed-card:hover,
+.garden-scope .season-card:hover {
+  background: var(--surface-card-hover);
+  border-color: rgba(223, 186, 124, 0.45);
+}
+
+.garden-scope .seed-card.is-selected,
+.garden-scope .season-card.is-selected {
+  background: rgba(200, 116, 83, 0.2);
+  border-color: var(--accent-gold);
+}
+
+.garden-scope .seed-card-top,
+.garden-scope .season-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.garden-scope .seed-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 3px solid;
+  flex-shrink: 0;
+}
+
+.garden-scope .season-dot {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 10px rgba(255, 230, 185, 0.45);
+}
+
+.garden-scope .seed-name,
+.garden-scope .season-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+.garden-scope .seed-latin {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.garden-scope .seed-desc,
+.garden-scope .season-desc {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.44;
+  color: var(--text-secondary);
+}
+
+.garden-scope .season-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* TIMELINE DE ESTÁGIOS */
+.garden-scope .stage-timeline {
+  padding-top: 12px;
+  border-top: 1px solid rgba(235, 221, 201, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.garden-scope .stage-timeline-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.garden-scope .subtle-link-btn {
+  min-height: 44px;
+  padding: 0 10px;
+  background: transparent;
+  border: none;
+  color: var(--accent-gold);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.garden-scope .stage-note {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.98rem;
+  color: #e6dac7;
+}
+
+.garden-scope .stage-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.garden-scope .stage-pill {
+  min-height: 44px;
+  padding: 0 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.garden-scope .stage-pill.is-passed {
+  color: var(--text-secondary);
+  border-color: rgba(141, 168, 124, 0.4);
+}
+
+.garden-scope .stage-pill.is-current {
+  background: rgba(141, 168, 124, 0.24);
+  border-color: var(--accent-sage);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* BOTÕES DE AÇÃO */
+.garden-scope .primary-action-btn,
+.garden-scope .secondary-action-btn {
+  min-height: 46px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+}
+
+.garden-scope .primary-action-btn {
+  border: 1px solid rgba(239, 198, 148, 0.4);
+  background: linear-gradient(135deg, var(--accent-terracotta), var(--accent-terracotta-strong));
+  color: #fffaf3;
+}
+
+.garden-scope .primary-action-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+.garden-scope .primary-action-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.garden-scope .secondary-action-btn {
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-card);
+  color: var(--text-primary);
+}
+
+.garden-scope .secondary-action-btn:hover {
+  background: var(--surface-card-hover);
+  border-color: var(--border-accent);
+}
+
+.garden-scope .full-width {
+  width: 100%;
+}
+
+.garden-scope .action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.garden-scope .action-row > * {
+  flex: 1 1 130px;
+}
+
+/* SLIDERS E MEDIDORES */
+.garden-scope .meter-block {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px 13px;
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+}
+
+.garden-scope .meter-labels,
+.garden-scope .slider-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.garden-scope .meter-labels strong,
+.garden-scope .slider-label strong {
+  color: var(--text-primary);
+}
+
+.garden-scope .meter-track {
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.garden-scope .meter-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, #8da87c, #6997a3);
+  transition: width 0.35s ease;
+}
+
+.garden-scope .slider-group {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.garden-scope .editorial-slider {
+  width: 100%;
+  height: 36px;
+  accent-color: var(--accent-terracotta);
+  cursor: pointer;
+}
+
+.garden-scope .preset-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.garden-scope .preset-grid-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.garden-scope .preset-btn {
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-card);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.garden-scope .preset-btn:hover {
+  background: var(--surface-card-hover);
+  color: var(--text-primary);
+}
+
+.garden-scope .preset-btn.is-selected {
+  background: rgba(223, 186, 124, 0.22);
+  border-color: var(--accent-gold);
+  color: #ffffff;
+}
+
+.garden-scope .divider-line {
+  height: 1px;
+  background: rgba(235, 221, 201, 0.12);
+  margin: 2px 0;
+}
+
+/* CADERNO DE REGISTROS */
+.garden-scope .journal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.garden-scope .field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.garden-scope .field-label {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.garden-scope .editorial-input,
+.garden-scope .editorial-textarea {
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: rgba(15, 12, 10, 0.55);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+  line-height: 1.48;
+  resize: vertical;
+}
+
+.garden-scope .editorial-input::placeholder,
+.garden-scope .editorial-textarea::placeholder {
+  color: var(--text-muted);
+}
+
+.garden-scope .journal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(235, 221, 201, 0.12);
+}
+
+.garden-scope .journal-empty {
+  margin: 6px 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.garden-scope .journal-entry-card {
+  padding: 12px 13px;
+  border-radius: var(--radius-md);
+  background: rgba(246, 238, 224, 0.06);
+  border: 1px solid rgba(235, 221, 201, 0.13);
+}
+
+.garden-scope .journal-entry-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.garden-scope .journal-entry-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.12rem;
+  font-weight: 500;
+  color: #fcf7ee;
+}
+
+.garden-scope .journal-entry-meta {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.garden-scope .journal-entry-text {
+  margin: 8px 0 0;
+  font-size: 0.83rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.garden-scope .journal-delete-btn {
+  min-width: 44px;
+  min-height: 44px;
+  margin: -8px -8px 0 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.garden-scope .journal-delete-btn:hover {
+  color: #f09e82;
+  background: rgba(240, 158, 130, 0.12);
+}
+
+/* LEGENDAS SONORAS E TOASTS */
+.garden-scope .feedback-stack {
+  position: absolute;
+  left: 50%;
+  bottom: 92px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: min(520px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.garden-scope .audio-caption-pill,
+.garden-scope .toast-pill {
+  padding: 8px 15px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-glass-strong);
+  border: 1px solid var(--border-subtle);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+}
+
+.garden-scope .audio-caption-pill {
+  border-color: rgba(141, 168, 124, 0.45);
+  color: #e6f0de;
+}
+
+/* MENU INFERIOR PRINCIPAL (DOCK EDITORIAL) */
+.garden-scope .garden-dock {
+  pointer-events: auto;
+  align-self: center;
+  max-width: 100%;
+}
+
+.garden-scope .garden-dock-inner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-glass);
+  border: 1px solid var(--border-subtle);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 14px 36px rgba(10, 7, 5, 0.45);
+  overflow-x: auto;
+  max-width: calc(100vw - 24px);
+  scrollbar-width: none;
+}
+
+.garden-scope .garden-dock-inner::-webkit-scrollbar {
+  display: none;
+}
+
+.garden-scope .dock-btn {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.garden-scope .dock-btn:hover {
+  background: var(--surface-card-hover);
+  transform: translateY(-1px);
+}
+
+.garden-scope .dock-btn.is-active {
+  background: rgba(200, 116, 83, 0.34);
+  border-color: var(--accent-gold);
+  color: #fffaf3;
+}
+
+/* MODAL DE CONFIRMAÇÃO */
+.garden-scope .modal-backdrop {
+  pointer-events: auto;
+  position: absolute;
+  inset: 0;
+  background: rgba(12, 10, 8, 0.62);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 40;
+}
+
+.garden-scope .confirm-dialog {
+  width: min(420px, 100%);
+  padding: 22px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-glass-strong);
+  border: 1px solid var(--border-accent);
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* RESPONSIVIDADE TABLET E MOBILE */
+@media (max-width: 900px) {
+  .garden-scope .util-label {
+    display: none;
+  }
+
+  .garden-scope .util-btn {
+    padding: 0 11px;
+  }
+}
+
+@media (max-width: 720px) {
+  .garden-scope .garden-header {
+    gap: 10px;
+  }
+
+  .garden-scope .garden-status-pill {
+    font-size: 0.72rem;
+    padding: 5px 10px;
+  }
+
+  .garden-scope .garden-side-panel {
+    top: auto;
+    right: 12px;
+    left: 12px;
+    bottom: 80px;
+    width: auto;
+    max-height: 60vh;
+  }
+
+  .garden-scope .garden-dock-inner {
+    border-radius: 20px;
+  }
+
+  .garden-scope .dock-btn {
+    padding: 0 12px;
+    font-size: 0.78rem;
+  }
+
+  .garden-scope .feedback-stack {
+    bottom: 84px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .garden-scope *,
+  .garden-scope *::before,
+  .garden-scope *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

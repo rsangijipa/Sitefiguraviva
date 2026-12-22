@@ -1,0 +1,41 @@
+/* Seção de ambientes HTML autônomos na página de Recursos. */
+.fv-envhtml { padding: clamp(36px, 6vw, 72px) 0 clamp(12px, 3vw, 24px); }
+.fv-envhtml-inner { max-width: 1200px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 48px); }
+.fv-envhtml-head { display: grid; gap: 8px; max-width: 60ch; margin-bottom: clamp(20px, 3vw, 32px); }
+.fv-envhtml-eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: .78rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--fv-verde-raiz); }
+.fv-envhtml-head h2 { margin: 0; font: 600 clamp(1.6rem, 3.2vw, 2.4rem)/1.12 var(--font-serif), Georgia, serif; color: var(--fv-mata); }
+.fv-envhtml-head p { margin: 0; color: var(--fv-pedra); line-height: 1.55; }
+.fv-envhtml-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(16px, 2vw, 24px); grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.fv-envhtml-grid > li { display: flex; }
+.fv-envhtml-card { display: flex; flex-direction: column; width: 100%; overflow: hidden; border-radius: 18px; border: 1px solid var(--fv-nevoa); background: var(--fv-creme); color: var(--fv-mata); text-decoration: none; transition: transform .25s ease, box-shadow .25s ease; }
+.fv-envhtml-card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px -18px rgba(38, 43, 34, .45); }
+.fv-envhtml-card:focus-visible { outline: 3px solid var(--fv-verde-raiz); outline-offset: 3px; }
+.fv-envhtml-cover { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: radial-gradient(120% 90% at 20% 15%, rgba(255, 250, 240, .35), transparent 55%), linear-gradient(135deg, var(--fv-envhtml-a), var(--fv-envhtml-b)); }
+.fv-envhtml-cover img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .6s ease; }
+.fv-envhtml-card:hover .fv-envhtml-cover img { transform: scale(1.04); }
+.fv-envhtml-cover-empty { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; color: rgba(255, 250, 240, .85); }
+.fv-envhtml-cover-empty code { font-size: .7rem; padding: 2px 8px; border-radius: 999px; background: rgba(0, 0, 0, .25); }
+.fv-envhtml-body { display: grid; gap: 6px; padding: 16px 18px 18px; flex: 1; align-content: start; }
+.fv-envhtml-tagline { font-size: .75rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--fv-pedra); }
+.fv-envhtml-body strong { font: 600 1.2rem/1.2 var(--font-serif), Georgia, serif; }
+.fv-envhtml-text { font-size: .95rem; line-height: 1.5; color: var(--fv-pedra); }
+.fv-envhtml-cta { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-weight: 700; color: var(--fv-verde-raiz); }
+
+/* Página que abre o ambiente em tela inteira. */
+.fv-envhtml-viewer { position: fixed; inset: 0; display: flex; flex-direction: column; background: #12100d; z-index: 130; /* acima dos controles flutuantes do site (125) */ }
+.fv-envhtml-bar { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px clamp(10px, 2vw, 18px); background: #1c1914; color: #fffaf0; border-bottom: 1px solid rgba(255, 250, 240, .1); }
+.fv-envhtml-bar h1 { flex: 1; min-width: 0; margin: 0; font: 600 1rem/1.2 var(--font-serif), Georgia, serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fv-envhtml-back, .fv-envhtml-tools > * { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; min-width: 40px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255, 250, 240, .2); background: transparent; color: inherit; font-weight: 600; font-size: .9rem; text-decoration: none; cursor: pointer; }
+.fv-envhtml-tools { display: flex; gap: 8px; }
+.fv-envhtml-tools > * { padding: 0; }
+.fv-envhtml-back:hover, .fv-envhtml-tools > *:hover { background: rgba(255, 250, 240, .1); }
+.fv-envhtml-back:focus-visible, .fv-envhtml-tools > *:focus-visible { outline: 2px solid #e2b07a; outline-offset: 2px; }
+.fv-envhtml-stage { position: relative; flex: 1; min-height: 0; }
+.fv-envhtml-stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+.fv-envhtml-loading { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; color: rgba(255, 250, 240, .7); font-size: .95rem; }
+@media (max-width: 520px) {
+  .fv-envhtml-back { padding-inline: 0; }
+  .fv-envhtml-back span { display: none; }
+  .fv-envhtml-bar h1 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) { .fv-envhtml-card, .fv-envhtml-cover img { transition: none; } .fv-envhtml-card:hover { transform: none; } }

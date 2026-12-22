@@ -1,0 +1,101 @@
+:root {
+  color-scheme: dark;
+  color: #fffaf1;
+  background: #251a18;
+  font: 1rem/1.4 system-ui, sans-serif;
+  --line: #92755f;
+  --surface: #2e211d;
+  --accent: #f4c88d;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; overflow: hidden; }
+[hidden] { display: none !important; }
+button, select, textarea { font: inherit; }
+button, select, textarea, .toolbar a {
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  color: inherit;
+  background: var(--surface);
+}
+button, select, .toolbar a { min-height: 42px; padding: 0.45rem 0.75rem; }
+button, select, .toolbar a { cursor: pointer; }
+button:hover, .toolbar a:hover { background: #51372d; }
+button:disabled { cursor: wait; opacity: 0.75; }
+button[aria-pressed="true"] { border-color: var(--accent); background: #654635; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+p, h2 { margin: 0; }
+
+.kitchen {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  height: 100vh;
+  height: 100dvh;
+  padding: clamp(0.5rem, 2vw, 1.125rem);
+  background: linear-gradient(180deg, #2b201a21, #2b201ad9), url("/brand/recursos/ambientes-3d/cozinha.webp") center / cover;
+}
+.scene { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; z-index: -1; }
+.scene:active { cursor: grabbing; }
+.scene.hover-interactive { cursor: pointer; }
+.tooltip {
+  position: fixed;
+  padding: 0.375rem 0.625rem;
+  border-radius: 0.5rem;
+  background: var(--surface);
+  transform: translate(-50%, calc(-100% - 0.5rem));
+  pointer-events: none;
+}
+.toolbar { display: flex; justify-content: space-between; align-items: start; gap: 0.5rem; pointer-events: none; }
+.toolbar a { text-decoration: none; pointer-events: auto; }
+.toolbar .tools { display: flex; gap: 0.375rem; margin-left: auto; pointer-events: auto; }
+.dock { grid-row: 3; width: min(100%, 31rem); justify-self: center; display: grid; gap: 0.5rem; }
+.cameras, .actions { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.cameras { justify-content: center; }
+.cameras button { font-size: 0.875rem; }
+.recipe {
+  display: grid;
+  gap: 0.5rem;
+  padding: clamp(0.65rem, 2vw, 1rem);
+  background: #271c18f2;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+}
+.recipe label, #progress { color: var(--accent); font-size: 0.875rem; font-weight: 650; }
+.recipe select { display: block; width: 100%; margin-top: 0.25rem; }
+#instruction { min-height: 1.4em; }
+.primary { background: #f4c88d; color: #2d1e15; border-color: #f4c88d; font-weight: 700; }
+.primary:hover { background: #ffe1b8; }
+.recipe .primary { flex: 1 1 9rem; }
+#scene-status { justify-self: center; border-radius: 0.5rem; padding: 0.375rem 0.625rem; background: var(--surface); font-size: 0.875rem; }
+
+dialog {
+  width: min(31rem, calc(100% - 1.5rem));
+  max-height: calc(100% - 1.5rem);
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  padding: 1rem;
+  overflow: auto;
+}
+dialog::backdrop { background: #140e0cdc; }
+dialog header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.75rem; }
+dialog h2 { font-size: 1.25rem; }
+dialog label { display: block; margin: 0.5rem 0 0.375rem; }
+dialog textarea { display: block; width: 100%; padding: 0.625rem; resize: vertical; }
+dialog .actions { margin-top: 0.625rem; }
+.muted { color: #e2cfc0; font-size: 0.875rem; }
+#note-status:not(:empty) { margin-top: 0.625rem; color: var(--accent); }
+#recipe-steps li { margin-bottom: 0.375rem; }
+#recipe-steps li[aria-current="step"] { color: var(--accent); font-weight: 700; }
+#recipe-steps li[data-complete] { color: #dcdfbc; }
+
+@media (max-height: 490px) and (min-width: 580px) {
+  .dock { width: min(24rem, 51%); justify-self: end; }
+}
+@media (max-width: 380px) {
+  .cameras button { padding-inline: 0.4rem; }
+}

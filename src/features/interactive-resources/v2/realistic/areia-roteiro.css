@@ -1,0 +1,16 @@
+/* Caixa de Areia: caixa em tela cheia e painel do roteiro. */
+.fv-areia { position: relative; flex: 1 1 auto; min-height: 0; height: 100%; width: 100%; background: #1d1814; overflow: hidden; isolation: isolate; font-family: var(--font-sans), system-ui, sans-serif; color: #f6eee4; }
+.fv-areia .realistic-host { position: absolute; inset: 0; }
+.fv-areia .roteiro { display: grid; gap: 12px; color: var(--imv-fg); }
+.fv-areia .roteiro ol { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; flex-wrap: wrap; }
+.fv-areia .roteiro li button { min-height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--imv-line); background: transparent; color: inherit; font: 600 12px var(--imv-font); cursor: pointer; }
+.fv-areia .roteiro li button[aria-current="step"] { background: var(--imv-accent); color: #1f160e; border-color: transparent; }
+.fv-areia .roteiro h3 { margin: 0; font: 600 1.05rem/1.2 var(--imv-serif); }
+.fv-areia .roteiro p { margin: 0; font: 400 13.5px/1.55 var(--imv-font); }
+.fv-areia .roteiro .roteiro-nav { display: flex; gap: 8px; justify-content: space-between; }
+.fv-areia .collection-scene { width: 100%; height: 100%; }
+.fv-areia .collection-scene canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+.fv-areia .roteiro h3 { color: var(--imv-fg); }
+.fv-areia .question-card{display:block;width:100%;text-align:left;margin-top:10px;border:0;border-radius:8px;background:#f1e5d6;color:#4a3a2e;padding:12px;font:15px/1.4 Georgia,serif}
+.fv-areia .question-card small{display:block;font:700 9.5px var(--font-sans);letter-spacing:.14em;color:#a76043;margin-bottom:6px}
+.fv-areia .question-card em{display:block;font-size:11px;color:#a07b62;margin-top:8px}

@@ -5,6 +5,7 @@ import {ArrivalExperience,NeedsExperience} from "../PerceptionExperiences";
 import {PauseExperience} from "../PauseExperiences";
 import {CycleExperience,FigureExperience} from "../StudyExperiences";
 import {ResourceCatalog} from "../ResourceCatalog";
+import {Immersive3DBanner} from "../Immersive3DBanner";
 import {emptyEditorialConfig,emptyEditorialItem,type EditorialVersion} from "../editorial-schema";
 import type {BodyPoint} from "../contracts";
 
@@ -90,5 +91,34 @@ it("combines duration and category filters and lets the person reset an empty re
  fireEvent.click(screen.getByRole("button",{name:/^Pausar/}));
  expect(screen.getByText("Nenhum recurso corresponde a esta combinação.")).toBeInTheDocument();
  fireEvent.click(screen.getByRole("button",{name:"Limpar filtros"}));
- expect(screen.getAllByRole("link",{name:/^Abrir recurso:/})).toHaveLength(11);
+ expect(screen.getAllByRole("link",{name:/^Abrir recurso:/})).toHaveLength(9);
+});
+
+it("links to the immersive gallery from Recursos and groups Igarapé with the 3D environments",()=>{
+ const main=render(<><Immersive3DBanner/><ResourceCatalog/></>);
+ const entry=screen.getByRole("region",{name:"Ambientes Imersivos"});
+ expect(within(entry).getByRole("link",{name:"Entrar nos ambientes"})).toHaveAttribute("href","/recursos/ambientes-3d");
+ expect(within(entry).getAllByRole("listitem")).toHaveLength(3);
+ expect(screen.queryByRole("link",{name:"Abrir recurso: Igarapé"})).not.toBeInTheDocument();
+ expect(screen.queryByRole("link",{name:/Abrir recurso: Correio das Palavras Não Ditas/})).not.toBeInTheDocument();
+ expect(screen.queryByRole("link",{name:"Abrir recurso: Cozinha das Descobertas"})).not.toBeInTheDocument();
+ expect(screen.queryByRole("link",{name:"Abrir recurso: Lago 3D"})).not.toBeInTheDocument();
+ expect(screen.getByRole("heading",{level:2,name:"Recursos interativos"})).toBeInTheDocument();
+ expect(screen.getByRole("heading",{level:2,name:"Recursos educacionais e informativos"})).toBeInTheDocument();
+ main.unmount();
+ render(<ResourceCatalog view="3d"/>);
+ expect(screen.getByRole("link",{name:"Abrir recurso: Igarapé"})).toHaveAttribute("href","/recursos/igarape");
+ expect(screen.getByRole("link",{name:"Abrir recurso: Lago 3D"})).toBeInTheDocument();
+ expect(screen.getByRole("link",{name:"Abrir recurso: Caixa de Areia"})).toBeInTheDocument();
+ const correio=screen.getByRole("link",{name:"Abrir recurso: Correio das Palavras Não Ditas"});
+ expect(correio).toHaveAttribute("href","/recursos/ambientes-html/correio-das-palavras-nao-ditas");
+ expect(correio.closest("article")?.querySelector("img")).toHaveAttribute("src","/brand/recursos/ambientes-3d/correio.webp");
+ const atelie=screen.getByRole("link",{name:"Abrir recurso: Ateliê do Gesto Lento"});
+ expect(atelie).toHaveAttribute("href","/recursos/atelie-do-gesto-lento");
+ expect(atelie.closest("article")?.querySelector("img")).toHaveAttribute("src","/brand/recursos/ambientes-3d/atelie.webp");
+ const cozinha=screen.getByRole("link",{name:"Abrir recurso: Cozinha das Descobertas"});
+ expect(cozinha).toHaveAttribute("href","/recursos/ambientes-html/cozinha-das-descobertas");
+ expect(cozinha.closest("article")?.querySelector("img")).toHaveAttribute("src","/brand/recursos/ambientes-3d/cozinha.webp");
+ expect(screen.queryByRole("link",{name:"Abrir recurso: Chegada"})).not.toBeInTheDocument();
+ expect(screen.getAllByRole("link",{name:/^Abrir recurso:/})).toHaveLength(9);
 });

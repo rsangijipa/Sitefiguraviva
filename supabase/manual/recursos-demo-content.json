@@ -3314,9 +3314,9 @@
     "audio": [],
     "artApprovalId": null
   },
-  "ambientes-imersivos": {
+  "caixa-de-areia": {
     "schemaVersion": 1,
-    "resourceKey": "ambientes-imersivos",
+    "resourceKey": "caixa-de-areia",
     "items": [
       {
         "deck": "",
@@ -3329,10 +3329,10 @@
         "references": [],
         "asset": "",
         "license": "",
-        "id": "ambientes-imersivos-1",
+        "id": "caixa-de-areia-1",
         "kind": "guidance",
-        "title": "Escolher um ambiente",
-        "text": "Use o seletor no topo para visitar a casa, o jardim, a ponte, o ateliê, a ilha ou o observatório. Você pode ficar só olhando."
+        "title": "Montar a cena",
+        "text": "Escolha miniaturas na coleção, toque na areia para colocá-las e molde a areia como quiser. Nenhuma peça tem um significado fixo."
       },
       {
         "deck": "",
@@ -3345,10 +3345,250 @@
         "references": [],
         "asset": "",
         "license": "",
-        "id": "ambientes-imersivos-2",
+        "id": "caixa-de-areia-2",
         "kind": "guidance",
-        "title": "Convites abertos",
-        "text": "Os pontos luminosos trazem perguntas sem resposta certa. Você pode pular, pausar ou escolher outro ambiente."
+        "title": "Descrever sem interpretar",
+        "text": "Use o painel Observar para ver o que está na caixa. Fique com a descrição e deixe o significado para quem criou a cena."
+      }
+    ],
+    "audio": [],
+    "artApprovalId": null
+  },
+  "jardim-dos-ciclos": {
+    "schemaVersion": 1,
+    "resourceKey": "jardim-dos-ciclos",
+    "items": [
+      {
+        "deck": "",
+        "format": "",
+        "prompt": "",
+        "teacherResponse": "",
+        "segments": [],
+        "alternatives": [],
+        "relatedConcepts": [],
+        "references": [],
+        "asset": "",
+        "license": "",
+        "id": "jardim-dos-ciclos-1",
+        "kind": "guidance",
+        "title": "Plantar e cuidar",
+        "text": "Escolha uma semente, regue e deixe o tempo passar. Cada planta cresce no seu ritmo, e você pode apenas observar."
+      },
+      {
+        "deck": "",
+        "format": "",
+        "prompt": "",
+        "teacherResponse": "",
+        "segments": [],
+        "alternatives": [],
+        "relatedConcepts": [],
+        "references": [],
+        "asset": "",
+        "license": "",
+        "id": "jardim-dos-ciclos-2",
+        "kind": "guidance",
+        "title": "Estações e diário",
+        "text": "Mude a estação para ver o jardim se transformar. Se quiser, escreva uma nota no diário; ela fica somente neste navegador."
+      }
+    ],
+    "audio": [],
+    "artApprovalId": null
+  },
+  "lago-3d": {
+    "schemaVersion": 1,
+    "resourceKey": "lago-3d",
+    "items": [
+      {
+        "deck": "",
+        "format": "",
+        "prompt": "",
+        "teacherResponse": "",
+        "segments": [],
+        "alternatives": [],
+        "relatedConcepts": [],
+        "references": [],
+        "asset": "",
+        "license": "",
+        "id": "lago-3d-1",
+        "kind": "guidance",
+        "title": "Olhar o lago",
+        "text": "Arraste para girar a vista e observe os reflexos na água. Você pode ficar só olhando, sem fazer nada."
+      },
+      {
+        "deck": "",
+        "format": "",
+        "prompt": "",
+        "teacherResponse": "",
+        "segments": [],
+        "alternatives": [],
+        "relatedConcepts": [],
+        "references": [],
+        "asset": "",
+        "license": "",
+        "id": "lago-3d-2",
+        "kind": "guidance",
+        "title": "O peixe luminoso",
+        "text": "De tempos em tempos um peixe luminoso atravessa o lago. Se quiser, toque nele para ler uma afirmação e guardá-la."
+      }
+    ],
+    "audio": [],
+    "artApprovalId": null
+  },
+  "casa-da-arvore": {
+    "schemaVersion": 1,
+    "resourceKey": "casa-da-arvore",
+    "items": [
+      {
+        "deck": "",
+        "format": "",
+        "prompt": "",
+        "teacherResponse": "",
+        "segments": [],
+        "alternatives": [],
+        "relatedConcepts": [],
+        "references": [],
+        "asset": "",
+        "license": "",
+        "id": "casa-da-arvore-1",
+        "kind": "guidance",
+        "title": "Escolher um clima",
+        "text": "Use a barra inferior para escolher um sentir e observe como a luz, o vento e o céu da clareira se transformam."
+      },
+      {
+        "deck": "",
+        "format": "",
+        "prompt": "",
+        "teacherResponse": "",
+        "segments": [],
+        "alternatives": [],
+        "relatedConcepts": [],
+        "references": [],
+        "asset": "",
+        "license": "",
+        "id": "casa-da-arvore-2",
+        "kind": "guidance",
+        "title": "Olhar de outros lugares",
+        "text": "Troque o ponto de vista no menu superior ou arraste para girar a cena. Você pode apenas observar."
+      }
+    ],
+    "audio": [],
+    "artApprovalId": null
+  },
+  "atelie-do-gesto-lento": {
+    "schemaVersion": 1,
+    "resourceKey": "atelie-do-gesto-lento",
+    "items": [
+      {
+        "deck": "",
+        "format": "",
+        "prompt": "",
+        "teacherResponse": "",
+        "segments": [],
+        "alternatives": [],
+        "relatedConcepts": [],
+        "references": [],
+        "asset": "",
+        "license": "",
+        "id": "atelie-do-gesto-lento-1",
+        "kind": "guidance",
+        "title": "Tocar a argila",
+        "text": "Escolha Modelar, Alisar ou Marcar na barra inferior e arraste devagar sobre o vaso. Cada curva irregular também é gesto seu."
+      },
+      {
+        "deck": "",
+        "format": "",
+        "prompt": "",
+        "teacherResponse": "",
+        "segments": [],
+        "alternatives": [],
+        "relatedConcepts": [],
+        "references": [],
+        "asset": "",
+        "license": "",
+        "id": "atelie-do-gesto-lento-2",
+        "kind": "guidance",
+        "title": "Guardar um vaso",
+        "text": "Quando uma peça fizer sentido, use Guardar. Ela fica na estante do ateliê e em Meus vasos, somente neste navegador."
+      }
+    ],
+    "audio": [],
+    "artApprovalId": null
+  },
+  "santuario-zen": {
+    "schemaVersion": 1,
+    "resourceKey": "santuario-zen",
+    "items": [
+      {
+        "deck": "",
+        "format": "",
+        "prompt": "",
+        "teacherResponse": "",
+        "segments": [],
+        "alternatives": [],
+        "relatedConcepts": [],
+        "references": [],
+        "asset": "",
+        "license": "",
+        "id": "santuario-zen-1",
+        "kind": "guidance",
+        "title": "Chegar à sala",
+        "text": "Use a barra inferior para acender as velas, o incenso ou tocar a tigela. Você pode apenas olhar a luz e respirar."
+      },
+      {
+        "deck": "",
+        "format": "",
+        "prompt": "",
+        "teacherResponse": "",
+        "segments": [],
+        "alternatives": [],
+        "relatedConcepts": [],
+        "references": [],
+        "asset": "",
+        "license": "",
+        "id": "santuario-zen-2",
+        "kind": "guidance",
+        "title": "Olhar de outros lugares",
+        "text": "Troque o ponto de vista no menu superior ou arraste para girar a sala. Não há nada a fazer."
+      }
+    ],
+    "audio": [],
+    "artApprovalId": null
+  },
+  "correio-das-palavras-nao-ditas": {
+    "schemaVersion": 1,
+    "resourceKey": "correio-das-palavras-nao-ditas",
+    "items": [
+      {
+        "deck": "",
+        "format": "",
+        "prompt": "",
+        "teacherResponse": "",
+        "segments": [],
+        "alternatives": [],
+        "relatedConcepts": [],
+        "references": [],
+        "asset": "",
+        "license": "",
+        "id": "correio-das-palavras-nao-ditas-1",
+        "kind": "guidance",
+        "title": "Escrever uma carta",
+        "text": "Toque no balcão ou use Escrever carta. Você pode escrever, desenhar ou gravar a voz. Expressar não obriga a enviar."
+      },
+      {
+        "deck": "",
+        "format": "",
+        "prompt": "",
+        "teacherResponse": "",
+        "segments": [],
+        "alternatives": [],
+        "relatedConcepts": [],
+        "references": [],
+        "asset": "",
+        "license": "",
+        "id": "correio-das-palavras-nao-ditas-2",
+        "kind": "guidance",
+        "title": "Decidir o destino",
+        "text": "Deixe a carta flutuando, guarde-a num dos 6 nichos ou guarde sem enviar. As cartas ficam somente neste navegador."
       }
     ],
     "audio": [],
