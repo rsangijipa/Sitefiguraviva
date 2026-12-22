@@ -145,13 +145,12 @@ export default function BookshelfSection({
               <div className={styles.searchBarWrap}>
                 <label className={styles.searchBarNormal}>
                   <Search size={18} aria-hidden="true" className={styles.searchIcon} />
-                  <span className="sr-only">Buscar por título ou autor</span>
                   <input
                     type="search"
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                     placeholder="Buscar por título ou autor..."
-                    aria-label="Buscar por título ou autor na estante"
+                    aria-label="Buscar por título ou autor"
                     aria-controls="bookshelf-results"
                   />
                   {query && (
@@ -159,7 +158,7 @@ export default function BookshelfSection({
                       type="button"
                       onClick={() => setQuery("")}
                       className={styles.clearSearchBtn}
-                      aria-label="Limpar busca"
+                      aria-label="Apagar texto da busca"
                     >
                       <X size={15} />
                     </button>
@@ -169,7 +168,7 @@ export default function BookshelfSection({
             </div>
 
             {/* Categorias */}
-            {categories.length > 0 && (
+            {(
               <div
                 className={styles.filters}
                 role="group"
@@ -219,17 +218,17 @@ export default function BookshelfSection({
                 {/* Lado esquerdo da estante */}
                 <div className={styles.shelfPillarLeft} aria-hidden="true" />
 
-                <ul className={styles.shelvesGrid} aria-label="Livros na estante">
+                <ul className={styles.shelvesGrid} aria-label="Livros da estante">
                   {filtered.map((book) => (
                     <li key={book.id} className={styles.bookItem}>
                       <div className={styles.bookStage}>
-                        {/* Capa com efeito 3D realista */}
+                        {/* Capa com lombada, brilho e sombra; foco pelo teclado também revela o cartão */}
                         <button
                           type="button"
                           className={styles.bookCoverWrapper}
                           onClick={() => setSelected(book)}
-                          aria-label={`Abrir detalhes de ${book.title}, de ${book.author}`}
                           aria-haspopup="dialog"
+                          aria-label={`${book.title}, de ${book.author}. Ver detalhes`}
                         >
                           <BookCover
                             book={book}
@@ -237,24 +236,27 @@ export default function BookshelfSection({
                           />
                         </button>
 
-                        {/* Card interativo na frente ao passar o mouse */}
+                        {/* Cartão à frente do livro (hover ou foco) */}
                         <div className={styles.bookHoverCard}>
                           <span className={styles.hoverCategoryTag}>
-                            {book.category || "Leitura"}
+                            {book.category?.trim() || "Gestalt-terapia"}
                           </span>
-                          <h4 className={styles.hoverTitle}>{book.title}</h4>
+                          <p className={styles.hoverTitle} aria-hidden="true">
+                            {book.title}
+                          </p>
                           <p className={styles.hoverAuthor}>{book.author}</p>
                           <p className={styles.hoverSummary}>
                             {book.description?.trim() ||
-                              "Obra de referência clínica e expressiva selecionada pelo Instituto Figura Viva."}
+                              "Leitura de referência escolhida pelo Instituto Figura Viva."}
                           </p>
                           <button
                             type="button"
                             onClick={() => setSelected(book)}
                             className={styles.hoverOpenBtn}
                             aria-haspopup="dialog"
+                            aria-label={`Abrir ${book.title}`}
                           >
-                            <BookOpen size={14} /> Abrir detalhes
+                            <BookOpen size={14} aria-hidden="true" /> Abrir
                           </button>
                         </div>
                       </div>

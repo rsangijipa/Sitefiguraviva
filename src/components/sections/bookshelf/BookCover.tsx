@@ -17,7 +17,7 @@ export function safeBookUrl(value: string | null | undefined): string | null {
 export default function BookCover({
   book,
   sizes,
-  fillContainer = false,
+  fillContainer = true,
 }: {
   book: Livro;
   sizes: string;
@@ -27,7 +27,8 @@ export default function BookCover({
   const source = safeBookUrl(book.coverImageUrl);
   const optimized =
     source &&
-    !source.startsWith("/") && new URL(source).protocol === "https:" &&
+    !source.startsWith("/") &&
+    new URL(source).protocol === "https:" &&
     (new URL(source).hostname.endsWith(".supabase.co") ||
       [
         "firebasestorage.googleapis.com",
@@ -36,7 +37,7 @@ export default function BookCover({
       ].includes(new URL(source).hostname));
 
   return (
-    <div className={`${styles.realisticBookWrapper} ${fillContainer ? styles.realisticBookWrapperFull : ""}`}>
+    <div className={styles.realisticBookWrapper}>
       {source && failedSource !== source ? (
         <Image
           src={source}

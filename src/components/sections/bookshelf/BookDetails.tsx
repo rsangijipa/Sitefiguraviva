@@ -4,6 +4,7 @@ import { ExternalLink, X, BookOpen, Calendar, User } from "lucide-react";
 import type { Livro } from "../BookshelfSection";
 import BookCover, { safeBookUrl } from "./BookCover";
 import styles from "./Bookshelf.module.css";
+import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 
 export default function BookDetails({
   book,
@@ -13,16 +14,14 @@ export default function BookDetails({
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  useBodyScrollLock(true);
 
   useEffect(() => {
     const node = dialog.current;
     const opener = document.activeElement as HTMLElement | null;
-    const originalOverflow = document.body.style.overflow;
-    node?.showModal();
-    document.body.style.overflow = "hidden";
+    if (node && !node.open) node.showModal();
     return () => {
-      node?.close();
-      document.body.style.overflow = originalOverflow;
+      if (node?.open) node.close();
       opener?.focus();
     };
   }, []);
@@ -149,9 +148,7 @@ export default function BookDetails({
               </a>
             </div>
           ) : (
-            <p className={styles.yearMuted}>
-              Link externo indisponível no momento.
-            </p>
+            <p className={styles.yearMuted}>Link externo indisponível no momento.</p>
           )}
         </div>
       </div>

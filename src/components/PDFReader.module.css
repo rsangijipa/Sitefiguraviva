@@ -350,65 +350,120 @@
   color: #005a1f;
 }
 
-/* ==================== THEME: BLACK MODE ==================== */
-.dialog[data-reader-theme="black"] {
+/* ==================== THEME: ESCURO ==================== */
+.dialog[data-reader-theme="dark"] {
   background: #111512;
   color: #e5ede3;
   border-color: #263327;
 }
 
-.dialog[data-reader-theme="black"] .paper {
+.dialog[data-reader-theme="dark"] .paper {
   background: #1a211b;
   border: 1px solid #28372b;
   color: #e2e8df;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
 }
 
-.dialog[data-reader-theme="black"] .paperHeader h1 {
+.dialog[data-reader-theme="dark"] .paperHeader h1 {
   color: #a4deb9;
 }
 
-.dialog[data-reader-theme="black"] .paperCategory {
+.dialog[data-reader-theme="dark"] .paperCategory {
   color: #d1b46a;
 }
 
-.dialog[data-reader-theme="black"] .paperSubtitle {
+.dialog[data-reader-theme="dark"] .paperSubtitle {
   color: #a8b3a5;
 }
 
-.dialog[data-reader-theme="black"] .paperAuthor {
+.dialog[data-reader-theme="dark"] .paperAuthor {
   color: #c9ba95;
 }
 
-.dialog[data-reader-theme="black"] .paperDivider {
+.dialog[data-reader-theme="dark"] .paperDivider {
   background: #2f3c30;
 }
 
-.dialog[data-reader-theme="black"] .articleContent blockquote {
+.dialog[data-reader-theme="dark"] .articleContent blockquote {
   border-left-color: #a4deb9;
   background: rgba(164, 222, 185, 0.08);
   color: #cbd4c8;
 }
 
-.dialog[data-reader-theme="black"] .articleContent h2,
-.dialog[data-reader-theme="black"] .articleContent h3 {
+.dialog[data-reader-theme="dark"] .articleContent h2,
+.dialog[data-reader-theme="dark"] .articleContent h3 {
   color: #a4deb9;
 }
 
-.dialog[data-reader-theme="black"] .pdfBanner {
+.dialog[data-reader-theme="dark"] .pdfBanner {
   background: rgba(164, 222, 185, 0.1);
   border-color: rgba(164, 222, 185, 0.25);
   color: #cbe6d6;
 }
 
 /* Highlighter Styles */
+.paper::highlight(fv-reader-highlight),
 .paper ::highlight(fv-reader-highlight) {
-  background: #fde047;
+  background: #fde68a;
   color: #1a2016;
 }
 
+.dialog[data-reader-theme="dark"] .paper ::highlight(fv-reader-highlight) {
+  background: #d8b44a;
+  color: #111512;
+}
+
+.toastNotice[hidden] {
+  display: none;
+}
+
+.note {
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .dialog {
+    width: calc(100% - 16px);
+    height: calc(100dvh - 16px);
+    max-height: calc(100dvh - 16px);
+    border-radius: 20px;
+  }
+  .header {
+    position: relative;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .headerTitleWrap {
+    width: 100%;
+    padding-right: 52px;
+  }
+  /* Uma linha de ferramentas com rolagem lateral própria; o fechar fica no canto. */
+  .actions {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 6px;
+    padding-bottom: 2px;
+    scrollbar-width: thin;
+  }
+  .actions > *,
+  .toolGroup > * {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .closeBtn {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+  }
+  .actionBtn span,
+  .themeOption span {
+    font-size: 0.72rem;
+  }
+}
+
 .fallbackMark {
-  background-color: #fde047;
+  background-color: #fde68a;
   color: #1a2016;
   border-radius: 3px;
   padding: 1px 3px;
@@ -485,5 +540,21 @@
   }
   .dialog[open] .paperHeader h1 {
     color: black !important;
+  }
+}
+
+.actions :is(button, a):focus-visible,
+.pdfLinkBtn:focus-visible {
+  outline: 3px solid #d8c38a;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog,
+  .paper,
+  .toastNotice,
+  .actions :is(button, a) {
+    transition: none;
+    animation: none;
   }
 }

@@ -14,6 +14,8 @@ import Button from "@/components/ui/Button";
 import Link from "next/link";
 import { useToast } from "@/context/ToastContext";
 import ImageUpload from "@/components/admin/ImageUpload";
+import { GalleryColorSwatch } from "@/components/admin/GalleryColorSwatch";
+import { computeDominantColorFromUrl } from "@/features/public-site/gallery/dominant-color";
 import {
   saveGalleryItemAction,
   deleteGalleryItemAction,
@@ -42,7 +44,18 @@ export default function EditGalleryImagePage({
     tags: "",
     caption: "",
     src: "",
+    dominant_color: null as string | null,
   });
+  const [computingColor, setComputingColor] = useState(false);
+
+  // A cor predominante é calculada uma vez aqui e guardada com a foto.
+  const updateDominantColor = async (url: string) => {
+    if (!url) return;
+    setComputingColor(true);
+    const color = await computeDominantColorFromUrl(url);
+    setFormData((prev) => (prev.src === url ? { ...prev, dominant_color: color } : prev));
+    setComputingColor(false);
+  };
 
   useEffect(() => {
     if (gallery.length > 0) {
@@ -51,13 +64,16 @@ export default function EditGalleryImagePage({
         setFormData({
           title: item.title || "",
           category: item.category || "Geral",
-          year: String(item.year || item.ano || ""),
+          year: item.year || item.ano || "",
           tags: Array.isArray(item.tags)
             ? item.tags.join(", ")
             : item.tags || "",
           caption: item.caption || "",
           src: item.src || "",
+          dominant_color: item.dominantColor || null,
         });
+        // Fotos antigas sem cor guardada: calcula agora para salvar junto.
+        if (!item.dominantColor && item.src) void updateDominantColor(item.src);
       }
     }
   }, [gallery, id]);
@@ -172,12 +188,17 @@ export default function EditGalleryImagePage({
                       <ImageUpload
                         onUploadingChange={setIsUploading}
                         defaultImage={formData.src}
-                        onUpload={(url) =>
-                          setFormData((prev) => ({ ...prev, src: url }))
-                        }
+                        onUpload={(url) => {
+                          setFormData((prev) => ({ ...prev, src: url, dominant_color: null }));
+                          void updateDominantColor(url);
+                        }}
                         className="w-full h-full object-cover"
                       />
                     </div>
+                  <GalleryColorSwatch
+                    color={formData.dominant_color}
+                    computing={computingColor}
+                  />
                   </div>
                 </FormSection>
               </div>
@@ -252,6 +273,9 @@ export default function EditGalleryImagePage({
                         </label>
                         <input
                           id="edit-photo-year"
+                          inputMode="numeric"
+                          pattern="[0-9]{4}"
+                          maxLength={4}
                           type="text"
                           value={formData.year}
                           onChange={(e) =>

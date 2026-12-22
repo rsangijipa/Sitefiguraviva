@@ -1,22 +1,28 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useToast } from "@/context/ToastContext";
 import {
-  Save,
-  Loader2,
+  AlignLeft,
   FileText,
-  Quote,
   Image as ImageIcon,
-  Video,
-  Sparkles,
   LayoutGrid,
-  Check,
+  Quote,
+  Save,
+  Video,
 } from "lucide-react";
 import ImageUpload from "@/components/admin/ImageUpload";
 import FileUpload from "@/components/admin/FileUpload";
 import { saveBlogPostAction } from "@/app/actions/blog";
 import Button from "@/components/ui/Button";
+import {
+  DIARY_SIZES,
+  DIARY_SIZE_LABELS,
+  DIARY_TONES,
+  DIARY_TONE_LABELS,
+  toDiaryBlock,
+  type DiaryKind,
+} from "@/features/blog/diary-blocks";
 import { getYouTubeVideoId } from "@/lib/course-content/media";
 
 interface BlogPostFormProps {
@@ -25,64 +31,92 @@ interface BlogPostFormProps {
   onCancel: () => void;
 }
 
+const KIND_OPTIONS: Array<{
+  id: DiaryKind;
+  label: string;
+  hint: string;
+  icon: typeof FileText;
+}> = [
+  {
+    id: "article",
+    label: "Texto longo",
+    hint: "Abre em página própria",
+    icon: FileText,
+  },
+  {
+    id: "text",
+    label: "Texto curto",
+    hint: "Aparece inteiro no diário",
+    icon: AlignLeft,
+  },
+  {
+    id: "quote",
+    label: "Frase solta",
+    hint: "Pensamento, poesia",
+    icon: Quote,
+  },
+  {
+    id: "photo",
+    label: "Fotografia",
+    hint: "Foto maior ou menor",
+    icon: ImageIcon,
+  },
+  { id: "video", label: "Vídeo", hint: "Player do YouTube", icon: Video },
+];
+
+const field =
+  "w-full rounded-xl border border-stone-200 bg-stone-50/50 px-4 py-2.5 text-sm text-stone-800 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/15";
+const labelClass =
+  "mb-1.5 block text-[11px] font-bold uppercase tracking-[0.16em] text-stone-600";
+
 export function BlogPostForm({ post, onSuccess, onCancel }: BlogPostFormProps) {
   const { addToast } = useToast();
+  const id = useId();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
 
-  const initialForm = {
+  const block = post ? toDiaryBlock(post) : null;
+  const [formData, setFormData] = useState({
     title: post?.title || "",
-    date: post?.date || new Date().toISOString().split("T")[0],
     excerpt: post?.excerpt || "",
     content: post?.content || "",
-    author: post?.author || "Lilian Vanessa Nicacio",
-    readingTime: post?.readingTime || "5 min",
-    type: post?.type || "blog",
+    author: post?.author || "",
+    readingTime: post?.readingTime || "",
+    type: post?.type === "library" ? "library" : "blog",
     pdf_url: post?.pdf_url || post?.pdfUrl || "",
     image: post?.image || "",
-    post_format: post?.post_format || post?.legacy_payload?.post_format || "article",
-    youtube_url: post?.youtube_url || post?.legacy_payload?.youtube_url || post?.externalUrl || "",
-    quote_author: post?.quote_author || post?.legacy_payload?.quote_author || "",
-    card_size: post?.card_size || post?.legacy_payload?.card_size || "normal",
-    bg_style: post?.bg_style || post?.legacy_payload?.bg_style || "default",
-  };
+    post_format: (block?.kind ?? "article") as DiaryKind,
+    youtube_url: block?.youtubeId
+      ? `https://www.youtube.com/watch?v=${block.youtubeId}`
+      : "",
+    quote_author: block?.quoteAuthor ?? "",
+    card_size: block?.size ?? "medium",
+    tone: block?.tone ?? "paper",
+  });
 
-  const [formData, setFormData] = useState(initialForm);
+  const set = <K extends keyof typeof formData>(
+    key: K,
+    value: (typeof formData)[K],
+  ) => setFormData((prev) => ({ ...prev, [key]: value }));
 
-  const youtubeVideoId = getYouTubeVideoId(formData.youtube_url);
+  const youtubeId = getYouTubeVideoId(formData.youtube_url);
+  const kind = formData.post_format;
+  const isDiary = formData.type === "blog";
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
     if (isUploading || isSubmitting) return;
-
-    if (formData.type === "blog") {
-      if (formData.post_format === "video" && !formData.youtube_url) {
-        addToast("Insira o link do vídeo do YouTube.", "error");
-        return;
-      }
-      if (formData.post_format === "quote" && !formData.excerpt && !formData.content) {
-        addToast("Insira o texto da frase ou pensamento.", "error");
-        return;
-      }
-    }
-
     setIsSubmitting(true);
-
     try {
       const res = await saveBlogPostAction(post?.id || null, formData);
-
-      if (res.success) {
-        addToast(
-          post ? "Publicação atualizada!" : "Publicação criada com sucesso!",
-          "success",
-        );
-        onSuccess();
-      } else {
-        throw new Error(res.error);
-      }
+      if (!res.success) throw new Error(res.error);
+      addToast(
+        post ? "Publicação atualizada!" : "Bloco publicado no diário!",
+        "success",
+      );
+      onSuccess();
     } catch (error: any) {
-      console.error("Error saving post:", error);
-      addToast("Erro ao salvar publicação: " + error.message, "error");
+      addToast("Não foi possível salvar: " + error.message, "error");
     } finally {
       setIsSubmitting(false);
     }
@@ -90,305 +124,292 @@ export function BlogPostForm({ post, onSuccess, onCancel }: BlogPostFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      {/* Tipo de Publicação (Blog vs PDF da Biblioteca) */}
-      <div className="flex bg-stone-100 p-1 rounded-xl w-fit">
-        <button
-          type="button"
-          onClick={() => setFormData({ ...formData, type: "blog" })}
-          className={`px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
-            formData.type === "blog"
-              ? "bg-white text-primary shadow-sm"
-              : "text-stone-500 hover:text-stone-800"
-          }`}
-        >
-          Diário Visual (Blog)
-        </button>
-        <button
-          type="button"
-          onClick={() => setFormData({ ...formData, type: "library" })}
-          className={`px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
-            formData.type === "library"
-              ? "bg-white text-primary shadow-sm"
-              : "text-stone-500 hover:text-stone-800"
-          }`}
-        >
-          Material (PDF)
-        </button>
-      </div>
+      <fieldset className="flex w-fit rounded-xl bg-stone-100 p-1">
+        <legend className="sr-only">Onde publicar</legend>
+        {[
+          { value: "blog", label: "Diário visual" },
+          { value: "library", label: "Material (PDF)" },
+        ].map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={formData.type === option.value}
+            onClick={() => set("type", option.value)}
+            className={`min-h-11 rounded-lg px-5 text-xs font-bold uppercase tracking-wider transition-colors ${
+              formData.type === option.value
+                ? "bg-white text-primary shadow-sm"
+                : "text-stone-600 hover:text-stone-900"
+            }`}
+          >
+            {option.label}
+          </button>
+        ))}
+      </fieldset>
 
-      {/* Formato Criativo do Post no Diário */}
-      {formData.type === "blog" && (
-        <div className="rounded-2xl border border-stone-200 bg-stone-50/70 p-4 space-y-3">
-          <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-stone-500 flex items-center gap-1.5">
-            <Sparkles size={12} className="text-gold" /> Formato Criativo no Blog
-          </label>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {[
-              {
-                id: "article",
-                label: "Artigo / Texto",
-                icon: FileText,
-                desc: "Texto com leitura",
-              },
-              {
-                id: "quote",
-                label: "Frase Solta",
-                icon: Quote,
-                desc: "Pensamento & poesia",
-              },
-              {
-                id: "photo",
-                label: "Momento Visual",
-                icon: ImageIcon,
-                desc: "Foto em destaque",
-              },
-              {
-                id: "video",
-                label: "Vídeo YouTube",
-                icon: Video,
-                desc: "Player incorporado",
-              },
-            ].map((f) => {
-              const Icon = f.icon;
-              const active = formData.post_format === f.id;
+      {isDiary && (
+        <fieldset className="space-y-3 rounded-2xl border border-stone-200 bg-stone-50/70 p-4">
+          <legend className="px-1 text-[11px] font-bold uppercase tracking-[0.16em] text-stone-600">
+            Tipo de bloco
+          </legend>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+            {KIND_OPTIONS.map((option) => {
+              const Icon = option.icon;
+              const active = kind === option.id;
               return (
                 <button
-                  key={f.id}
+                  key={option.id}
                   type="button"
-                  onClick={() => setFormData({ ...formData, post_format: f.id as any })}
-                  className={`flex flex-col items-start p-3 rounded-xl border text-left transition-all ${
+                  aria-pressed={active}
+                  onClick={() => set("post_format", option.id)}
+                  className={`flex min-h-[72px] flex-col items-start rounded-xl border p-3 text-left transition-colors ${
                     active
-                      ? "bg-primary text-white border-primary shadow-md"
-                      : "bg-white border-stone-200 text-stone-700 hover:border-primary/40 hover:bg-stone-50"
+                      ? "border-primary bg-primary text-white shadow-md"
+                      : "border-stone-200 bg-white text-stone-700 hover:border-primary/40"
                   }`}
                 >
-                  <Icon size={16} className={active ? "text-gold" : "text-primary"} />
-                  <span className="text-xs font-bold mt-1.5 leading-tight">{f.label}</span>
-                  <span className={`text-[10px] mt-0.5 ${active ? "text-white/70" : "text-stone-400"}`}>
-                    {f.desc}
+                  <Icon
+                    size={16}
+                    aria-hidden="true"
+                    className={active ? "text-white" : "text-primary"}
+                  />
+                  <span className="mt-1.5 text-xs font-bold leading-tight">
+                    {option.label}
+                  </span>
+                  <span
+                    className={`mt-0.5 text-[11px] ${active ? "text-white/80" : "text-stone-500"}`}
+                  >
+                    {option.hint}
                   </span>
                 </button>
               );
             })}
           </div>
-        </div>
-      )}
 
-      {/* Tamanho e Estilo do Card */}
-      {formData.type === "blog" && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-stone-500 flex items-center gap-1">
-              <LayoutGrid size={12} /> Tamanho do Card no Grid
-            </label>
-            <select
-              value={formData.card_size}
-              onChange={(e) => setFormData({ ...formData, card_size: e.target.value as any })}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-white text-xs font-bold text-stone-700 focus:border-primary outline-none"
-            >
-              <option value="normal">Padrão (1 coluna)</option>
-              <option value="large">Destaque Grande (2 colunas)</option>
-              <option value="tall">Alongado Vertical (Retrato)</option>
-            </select>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor={`${id}-size`} className={labelClass}>
+                <LayoutGrid
+                  size={12}
+                  aria-hidden="true"
+                  className="mr-1 inline"
+                />{" "}
+                Tamanho no diário
+              </label>
+              <select
+                id={`${id}-size`}
+                value={formData.card_size}
+                onChange={(event) =>
+                  set(
+                    "card_size",
+                    event.target.value as typeof formData.card_size,
+                  )
+                }
+                className={field}
+              >
+                {DIARY_SIZES.map((size) => (
+                  <option key={size} value={size}>
+                    {DIARY_SIZE_LABELS[size]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor={`${id}-tone`} className={labelClass}>
+                Fundo do bloco
+              </label>
+              <select
+                id={`${id}-tone`}
+                value={formData.tone}
+                onChange={(event) =>
+                  set("tone", event.target.value as typeof formData.tone)
+                }
+                className={field}
+              >
+                {DIARY_TONES.map((tone) => (
+                  <option key={tone} value={tone}>
+                    {DIARY_TONE_LABELS[tone]}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
-
-          <div className="space-y-1.5">
-            <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-stone-500">
-              Estilo / Tom do Card
-            </label>
-            <select
-              value={formData.bg_style}
-              onChange={(e) => setFormData({ ...formData, bg_style: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-white text-xs font-bold text-stone-700 focus:border-primary outline-none"
-            >
-              <option value="default">Papel Suave (Padrão)</option>
-              <option value="watercolor">Toque de Aquarela</option>
-              <option value="forest">Verde Igarapé Suave</option>
-              <option value="terracotta">Terracota & Calor</option>
-            </select>
-          </div>
-        </div>
+        </fieldset>
       )}
 
       <div className="space-y-4">
-        {/* Título */}
-        <div className="space-y-1.5">
-          <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-stone-500">
-            {formData.post_format === "quote" ? "Título ou Tema da Frase *" : "Título da Publicação *"}
+        <div>
+          <label htmlFor={`${id}-title`} className={labelClass}>
+            {kind === "quote" && isDiary ? "Título (opcional)" : "Título *"}
           </label>
           <input
-            required
+            id={`${id}-title`}
+            required={!(kind === "quote" && isDiary)}
             value={formData.title}
-            onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-            className="w-full px-4 py-3 rounded-xl border border-stone-200 focus:border-primary outline-none bg-stone-50/50 text-stone-800 text-sm font-medium transition-all"
+            onChange={(event) => set("title", event.target.value)}
+            className={field}
             placeholder={
-              formData.post_format === "quote"
-                ? "Ex: Sobre o instante presente"
-                : "Ex: A arte como território de cura"
+              kind === "quote"
+                ? "Ex.: Sobre o instante presente"
+                : "Ex.: A arte como território de cura"
             }
           />
         </div>
 
-        {/* Campo específico para Vídeo do YouTube */}
-        {formData.post_format === "video" && (
-          <div className="space-y-2 rounded-2xl border-2 border-primary/20 bg-primary/5 p-4">
-            <label className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
-              <Video size={14} /> Link do Vídeo no YouTube *
+        {isDiary && kind === "video" && (
+          <div className="space-y-2 rounded-2xl border border-primary/20 bg-primary/5 p-4">
+            <label htmlFor={`${id}-youtube`} className={labelClass}>
+              Link do vídeo no YouTube *
             </label>
             <input
+              id={`${id}-youtube`}
               type="url"
+              inputMode="url"
               value={formData.youtube_url}
-              onChange={(e) => setFormData({ ...formData, youtube_url: e.target.value })}
-              className="w-full px-4 py-2.5 rounded-xl border border-stone-200 bg-white text-sm focus:border-primary outline-none"
-              placeholder="Cole a URL do vídeo: https://www.youtube.com/watch?v=... ou https://youtu.be/..."
+              onChange={(event) => set("youtube_url", event.target.value)}
+              aria-describedby={`${id}-youtube-hint`}
+              className={field}
+              placeholder="https://www.youtube.com/watch?v=… ou https://youtu.be/…"
             />
-            {youtubeVideoId ? (
-              <div className="mt-3 aspect-video w-full max-w-md overflow-hidden rounded-xl border border-stone-300 shadow-sm">
-                <iframe
-                  src={`https://www.youtube.com/embed/${youtubeVideoId}`}
-                  title="Prévia do vídeo"
-                  className="w-full h-full border-0"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
-              </div>
-            ) : formData.youtube_url ? (
-              <p className="text-xs text-red-500">URL do YouTube inválida ou não reconhecida.</p>
-            ) : null}
+            <p
+              id={`${id}-youtube-hint`}
+              className="text-xs text-stone-600"
+              role="status"
+            >
+              {youtubeId
+                ? "Vídeo reconhecido."
+                : formData.youtube_url
+                  ? "Não reconhecemos esse link do YouTube."
+                  : "Aceita links de vídeo, shorts ou youtu.be."}
+            </p>
+            {youtubeId && (
+              <img
+                src={`https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`}
+                alt="Miniatura do vídeo"
+                className="aspect-video w-full max-w-sm rounded-xl border border-stone-200 object-cover"
+              />
+            )}
           </div>
         )}
 
-        {/* Campo específico para Frase Solta / Pensamento */}
-        {formData.post_format === "quote" && (
+        {isDiary && kind === "quote" && (
           <div className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/50 p-4">
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
-                <Quote size={14} /> Frase / Pensamento Solto *
+            <div>
+              <label htmlFor={`${id}-quote`} className={labelClass}>
+                Frase *
               </label>
               <textarea
+                id={`${id}-quote`}
                 rows={3}
                 required
                 value={formData.content}
-                onChange={(e) => setFormData({ ...formData, content: e.target.value })}
-                className="w-full px-4 py-3 rounded-xl border border-amber-200 bg-white text-base font-serif italic text-stone-800 focus:border-primary outline-none resize-none leading-relaxed"
-                placeholder="“A vida acontece no contato, no espaço entre o respirar e o encontro...”"
+                onChange={(event) => set("content", event.target.value)}
+                className={`${field} resize-y font-serif text-base italic`}
+                placeholder="A vida acontece no contato…"
               />
             </div>
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-bold uppercase tracking-wider text-amber-900">
-                Autoria da citação
+            <div>
+              <label htmlFor={`${id}-quote-author`} className={labelClass}>
+                Autoria da frase
               </label>
               <input
+                id={`${id}-quote-author`}
                 value={formData.quote_author}
-                onChange={(e) => setFormData({ ...formData, quote_author: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-xl border border-amber-200 bg-white text-xs font-bold text-stone-700 focus:border-primary outline-none"
-                placeholder="Ex: Lilian Vanessa Nicacio (ou autor citado)"
+                onChange={(event) => set("quote_author", event.target.value)}
+                className={field}
               />
             </div>
           </div>
         )}
 
-        {/* Imagem de Capa (se não for quote) */}
-        {formData.type === "blog" && formData.post_format !== "quote" && (
-          <div className="space-y-2">
-            <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-stone-500 ml-1">
-              {formData.post_format === "photo" ? "Fotografia em Destaque *" : "Imagem de Capa"}
-            </label>
+        {isDiary && kind !== "quote" && (
+          <div>
+            <p className={labelClass}>
+              {kind === "photo" ? "Fotografia *" : "Imagem (opcional)"}
+            </p>
             <ImageUpload
               onUploadingChange={setIsUploading}
               defaultImage={formData.image}
-              onUpload={(url) => setFormData((prev) => ({ ...prev, image: url }))}
+              onUpload={(url) => set("image", url)}
             />
           </div>
         )}
 
-        {/* Data e Autor */}
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-stone-500">
-              Data de Publicação
-            </label>
-            <input
-              type="date"
-              required
-              value={formData.date}
-              onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-              className="w-full px-4 py-2.5 rounded-xl border border-stone-200 bg-stone-50/50 text-sm focus:border-primary outline-none"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-stone-500">
-              Autor / Administradora
-            </label>
-            <input
-              value={formData.author}
-              onChange={(e) => setFormData({ ...formData, author: e.target.value })}
-              className="w-full px-4 py-2.5 rounded-xl border border-stone-200 bg-stone-50/50 text-sm focus:border-primary outline-none"
-              placeholder="Nome do autor"
-            />
-          </div>
-        </div>
-
-        {/* Resumo Curto / Legenda */}
-        <div className="space-y-1.5">
-          <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-stone-500">
-            {formData.post_format === "photo" ? "Legenda ou Reflexão da Foto" : "Resumo Curto"}
+        <div>
+          <label htmlFor={`${id}-excerpt`} className={labelClass}>
+            {kind === "photo"
+              ? "Legenda"
+              : kind === "video"
+                ? "Comentário sobre o vídeo"
+                : "Resumo"}
           </label>
           <textarea
+            id={`${id}-excerpt`}
             rows={2}
             value={formData.excerpt}
-            onChange={(e) => setFormData({ ...formData, excerpt: e.target.value })}
-            className="w-full px-4 py-2.5 rounded-xl border border-stone-200 focus:border-primary outline-none bg-stone-50/50 text-sm"
-            placeholder="Uma breve introdução ou reflexão..."
+            onChange={(event) => set("excerpt", event.target.value)}
+            className={field}
           />
         </div>
 
-        {/* Conteúdo Principal para Artigos */}
-        {formData.type === "blog" && formData.post_format === "article" && (
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-stone-500">
-                Conteúdo do Artigo (suporta HTML/Markdown) *
+        {(!isDiary || kind === "article" || kind === "text") &&
+          formData.type !== "library" && (
+            <div>
+              <label htmlFor={`${id}-content`} className={labelClass}>
+                {kind === "text"
+                  ? "Texto *"
+                  : "Conteúdo do artigo (aceita HTML) *"}
               </label>
               <textarea
-                rows={10}
+                id={`${id}-content`}
+                rows={kind === "text" ? 5 : 12}
                 required
                 value={formData.content}
-                onChange={(e) => setFormData({ ...formData, content: e.target.value })}
-                className="w-full px-4 py-3 rounded-xl border border-stone-200 focus:border-primary outline-none bg-stone-50/50 text-sm font-mono leading-relaxed"
-                placeholder="Escreva seu artigo ou reflexão..."
+                onChange={(event) => set("content", event.target.value)}
+                className={`${field} leading-relaxed ${kind === "article" ? "font-mono" : ""}`}
               />
             </div>
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-stone-500">
-                Tempo estimado de leitura
+          )}
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor={`${id}-author`} className={labelClass}>
+              Autoria
+            </label>
+            <input
+              id={`${id}-author`}
+              value={formData.author}
+              onChange={(event) => set("author", event.target.value)}
+              className={field}
+            />
+          </div>
+          {kind === "article" && (
+            <div>
+              <label htmlFor={`${id}-reading`} className={labelClass}>
+                Tempo de leitura
               </label>
               <input
+                id={`${id}-reading`}
                 value={formData.readingTime}
-                onChange={(e) => setFormData({ ...formData, readingTime: e.target.value })}
-                className="w-full px-4 py-2 rounded-xl border border-stone-200 focus:border-primary outline-none bg-stone-50/50 text-xs"
-                placeholder="Ex: 4 min"
+                onChange={(event) => set("readingTime", event.target.value)}
+                className={field}
+                placeholder="Ex.: 4 min"
               />
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
-        {/* Arquivo PDF caso tipo seja library */}
         {formData.type === "library" && (
-          <div className="space-y-1.5">
-            <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-stone-500">
-              Arquivo PDF *
-            </label>
+          <div>
+            <p className={labelClass}>Arquivo PDF *</p>
             <FileUpload
               defaultFile={formData.pdf_url}
-              onUpload={(data) => setFormData((prev) => ({ ...prev, pdf_url: data.url }))}
+              onUpload={(data) => set("pdf_url", data.url)}
             />
           </div>
         )}
       </div>
 
-      {/* Ações */}
-      <div className="flex items-center justify-end gap-3 pt-4 border-t border-stone-100">
+      <div className="flex items-center justify-end gap-3 border-t border-stone-100 pt-4">
         <Button variant="ghost" type="button" onClick={onCancel}>
           Cancelar
         </Button>
@@ -398,8 +419,8 @@ export function BlogPostForm({ post, onSuccess, onCancel }: BlogPostFormProps) {
           disabled={isUploading || isSubmitting}
           className="shadow-lg shadow-primary/20"
         >
-          <Save size={16} className="mr-1.5" />
-          {post ? "Salvar Alterações" : "Publicar no Diário"}
+          <Save size={16} className="mr-1.5" aria-hidden="true" />
+          {post ? "Salvar alterações" : "Publicar no diário"}
         </Button>
       </div>
     </form>

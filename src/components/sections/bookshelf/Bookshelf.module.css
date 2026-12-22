@@ -372,7 +372,7 @@
 .shelvesGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 40px 20px;
+  gap: 40px 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -381,21 +381,21 @@
 @media (min-width: 540px) {
   .shelvesGrid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 48px 24px;
+    gap: 48px 0;
   }
 }
 
 @media (min-width: 820px) {
   .shelvesGrid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 52px 28px;
+    gap: 52px 0;
   }
 }
 
 @media (min-width: 1100px) {
   .shelvesGrid {
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 56px 32px;
+    gap: 56px 0;
   }
 }
 
@@ -408,7 +408,7 @@
 
 .bookStage {
   position: relative;
-  width: 100%;
+  width: calc(100% - 20px);
   max-width: 180px;
   height: 250px;
   display: flex;
@@ -419,6 +419,13 @@
 }
 
 .bookCoverWrapper {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  border-radius: 6px 10px 10px 4px;
   position: relative;
   width: 100%;
   height: 100%;
@@ -563,7 +570,7 @@
 }
 
 .bookStage:hover .bookHoverCard,
-.bookStage:focus-within .bookHoverCard {
+.bookStage:has(:focus-visible) .bookHoverCard {
   opacity: 1;
   visibility: visible;
   transform: translateY(0) scale(1);
@@ -654,14 +661,19 @@
 
 .shelfWoodTop {
   height: 10px;
-  background: linear-gradient(to bottom, #a0673d 0%, #7d4924 100%);
+  /* Veios da madeira por cima do tom base */
+  background:
+    repeating-linear-gradient(90deg, rgba(60, 30, 10, 0.08) 0 2px, transparent 2px 23px, rgba(255, 230, 190, 0.07) 23px 25px, transparent 25px 61px),
+    linear-gradient(to bottom, #a0673d 0%, #7d4924 100%);
   border-top: 1px solid rgba(255, 255, 255, 0.35);
   box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.2);
 }
 
 .shelfWoodBevel {
   height: 14px;
-  background: linear-gradient(to bottom, #542f15 0%, #3a1e0b 100%);
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 220, 170, 0.05) 0 1px, transparent 1px 37px),
+    linear-gradient(to bottom, #6b3d1c 0%, #4a2710 55%, #3a1e0b 100%);
   border-bottom: 1px solid #201005;
 }
 
@@ -750,9 +762,10 @@
   color: var(--root);
   line-height: 1.25;
   margin: 4px 0 0 0;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .close {
@@ -780,7 +793,7 @@
 .dialogBody {
   display: grid;
   grid-template-columns: 280px minmax(0, 1fr);
-  align-items: start;
+  align-items: stretch;
   gap: 36px;
   padding: 32px 36px;
   overflow-y: auto;
@@ -792,7 +805,8 @@
 .dialogCoverFull {
   position: relative;
   width: 100%;
-  height: 380px;
+  height: 100%;
+  min-height: 380px;
   overflow: hidden;
   border-radius: 16px;
   border: 1px solid var(--line);
@@ -993,15 +1007,40 @@
     padding: 24px 20px;
   }
   .dialogCoverFull {
-    height: 280px;
+    height: 320px;
+    min-height: 0;
     max-width: 240px;
     margin-inline: auto;
   }
 }
-/* Assets de aquarela e madeira criados para esta estante. */
-.featuredWatercolorBg { background-image:url('/assets/fv/art/aquarela-destaque-estante.webp'); background-position:center; background-size:cover; }
-.realisticBookshelfStructure { background-image:linear-gradient(rgb(241 233 219 / .2),rgb(241 233 219 / .2)),url('/assets/fv/art/estante-madeira.webp'); background-size:100% 420px; background-repeat:repeat-y; }
-.bookItem .caption { width:100%; border-radius:10px; background:rgb(253 250 244 / .94); padding:8px 5px; }
-.bookCoverWrapper:focus-visible { outline:3px solid var(--river); outline-offset:4px; }
 
-.realisticBookWrapperFull { width:100%; height:100%; }
+.bookCoverWrapper:focus-visible {
+  outline: 3px solid var(--root);
+  outline-offset: 4px;
+}
+
+/* Em telas de toque não há hover: o toque na capa abre os detalhes direto. */
+@media (hover: none) {
+  .bookStage:hover .bookHoverCard {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .bookStage:hover .bookCoverWrapper {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bookCoverWrapper,
+  .bookHoverCard,
+  .featuredTrigger,
+  .dialog[open],
+  .dialog::backdrop {
+    transition: none;
+    animation: none;
+  }
+  .bookStage:hover .bookCoverWrapper {
+    transform: none;
+  }
+}

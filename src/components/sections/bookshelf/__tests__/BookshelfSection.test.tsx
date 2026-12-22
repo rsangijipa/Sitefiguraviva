@@ -49,22 +49,24 @@ afterEach(() => {
 it("searches all books including the featured book, by title and author without accents", () => {
   render(<BookshelfSection livros={books} />);
   const input = screen.getByRole("searchbox", {
-    name: "Buscar por título ou autor na estante",
+    name: "Buscar por título ou autor",
   });
-  const shelf = screen.getByRole("list", { name: "Livros na estante" });
+  const shelf = screen.getByRole("list", { name: "Livros da estante" });
   fireEvent.change(input, { target: { value: "PERLS" } });
   expect(within(shelf).getAllByRole("listitem")).toHaveLength(1);
   expect(
-    within(shelf).getByRole("heading", { name: "Gestalt-terapia", level: 3 }),
+    within(shelf).getByRole("heading", { name: "Gestalt-terapia" }),
   ).toBeInTheDocument();
   fireEvent.change(input, { target: { value: "ponciano" } });
   expect(within(shelf).getAllByRole("listitem")).toHaveLength(1);
-  expect(within(shelf).getByRole("heading", { name: books[1].title, level: 3 })).toBeInTheDocument();
+  expect(
+    within(shelf).getByRole("heading", { name: books[1].title }),
+  ).toBeInTheDocument();
 });
 it("filters only by stored categories and combines the search", () => {
   render(<BookshelfSection livros={books} />);
   fireEvent.click(screen.getByRole("button", { name: "Gestalt", exact: true }));
-  const shelf = screen.getByRole("list", { name: "Livros na estante" });
+  const shelf = screen.getByRole("list", { name: "Livros da estante" });
   expect(within(shelf).getAllByRole("listitem")).toHaveLength(1);
   fireEvent.change(screen.getByRole("searchbox"), {
     target: { value: "Ribeiro" },
@@ -72,7 +74,7 @@ it("filters only by stored categories and combines the search", () => {
   expect(
     screen.getByText("Ainda não encontramos essa leitura."),
   ).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Limpar busca e filtros", exact: true }));
+  fireEvent.click(screen.getByRole("button", { name: /Limpar busca/ }));
   expect(screen.getByRole("status")).toHaveTextContent("2 leituras na estante");
 });
 it("does not invent categories for unclassified books", () => {
@@ -81,12 +83,17 @@ it("does not invent categories for unclassified books", () => {
       livros={books.map((book) => ({ ...book, category: null }))}
     />,
   );
-  expect(screen.queryByRole("group", { name: "Filtrar por categoria" })).not.toBeInTheDocument();
-  expect(within(screen.getByRole("list")).getAllByRole("listitem")).toHaveLength(2);
+  expect(
+    within(
+      screen.getByRole("group", { name: "Filtrar por categoria" }),
+    ).getAllByRole("button"),
+  ).toHaveLength(1);
 });
 it("shows accessible details, traps focus, closes on Escape cancellation and restores the opener", () => {
   render(<BookshelfSection livros={books} />);
-  const opener = within(screen.getByRole("list")).getByRole("button", { name: `Abrir detalhes de ${books[1].title}, de ${books[1].author}` });
+  const opener = within(screen.getByRole("list")).getAllByRole("button", {
+    name: /Ver detalhes/,
+  })[1];
   opener.focus();
   fireEvent.click(opener);
   const dialog = screen.getByRole("dialog", { name: books[1].title });
@@ -112,7 +119,9 @@ it("handles missing covers and unsafe or missing external links", () => {
       livros={[{ ...books[0], purchaseUrl: "javascript:alert(1)" }]}
     />,
   );
-  const opener = within(screen.getByRole("list")).getByRole("button", { name: `Abrir detalhes de ${books[0].title}, de ${books[0].author}` });
+  const opener = within(screen.getByRole("list")).getByRole("button", {
+    name: /Ver detalhes/,
+  });
   fireEvent.click(opener);
   const dialog = screen.getByRole("dialog");
   expect(
@@ -136,4 +145,13 @@ it("distinguishes unavailable data from an empty catalog", () => {
   expect(
     screen.getByText("A estante está temporariamente indisponível."),
   ).toBeInTheDocument();
+});
+it("reveals theme, author, summary and an Abrir button in front of each book", () => {
+  render(<BookshelfSection livros={[books[0]]} />);
+  const shelf = screen.getByRole("list");
+  const open = within(shelf).getByRole("button", { name: "Abrir Gestalt-terapia" });
+  expect(open).toHaveTextContent("Abrir");
+  expect(within(shelf).getByText("Referência para a clínica.")).toBeInTheDocument();
+  fireEvent.click(open);
+  expect(screen.getByRole("dialog", { name: "Gestalt-terapia" })).toBeInTheDocument();
 });

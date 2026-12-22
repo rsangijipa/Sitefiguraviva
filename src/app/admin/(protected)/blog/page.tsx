@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useBlogPosts } from "@/hooks/useContent";
 import { useToast } from "@/context/ToastContext";
 import {
@@ -15,9 +15,7 @@ import {
   Calendar,
   Quote,
   Video,
-  Palette,
-  Sparkles,
-  Check,
+  AlignLeft,
 } from "lucide-react";
 import { AdminPageShell } from "@/components/admin/AdminPageShell";
 import { DataTable, Column } from "@/components/admin/DataTable";
@@ -30,15 +28,10 @@ import {
   ModalBody,
 } from "@/components/ui/Modal";
 import { BlogPostForm } from "./components/BlogPostForm";
-import { saveBlogThemeAction } from "@/app/actions/blog";
+import { DiaryLayoutPanel } from "./components/DiaryLayoutPanel";
+import { DIARY_KIND_LABELS, toDiaryBlock } from "@/features/blog/diary-blocks";
 
-const BLOG_THEMES = [
-  { id: "paper", name: "Papel Artesanal", desc: "Tom pergaminho suave com textura de papel", color: "#f8f4eb" },
-  { id: "watercolor", name: "Aquarela Suave", desc: "Pinceladas fluidas e orgânicas", color: "#f5ede0" },
-  { id: "linen", name: "Linho & Areia", desc: "Textura natural de linho suave", color: "#f4f1e8" },
-  { id: "sage", name: "Verde Igarapé", desc: "Tom esmeralda sereno e meditativo", color: "#edf4ef" },
-  { id: "dark", name: "Diário Noturno", desc: "Fundo escuro poético e intimista", color: "#161c17" },
-];
+const kindOf = (row: any) => toDiaryBlock(row).kind;
 
 export default function BlogManager() {
   const { data: blogPosts = [], isLoading, refetch } = useBlogPosts(true);
@@ -46,46 +39,6 @@ export default function BlogManager() {
   const [isPending, startTransition] = useTransition();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingPost, setEditingPost] = useState<any>(null);
-  const [currentTheme, setCurrentTheme] = useState("paper");
-  const [isSavingTheme, setIsSavingTheme] = useState(false);
-
-  useEffect(() => {
-    async function loadTheme() {
-      try {
-        const supabase = createSupabaseBrowserClient();
-        const { data } = await supabase
-          .from("public_pages")
-          .select("content")
-          .eq("key", "blog_theme")
-          .maybeSingle();
-
-        if (data?.content && typeof (data.content as any).theme === "string") {
-          setCurrentTheme((data.content as any).theme);
-        }
-      } catch (e) {
-        console.error("Error loading theme", e);
-      }
-    }
-    loadTheme();
-  }, []);
-
-  const handleSelectTheme = async (themeId: string) => {
-    setCurrentTheme(themeId);
-    setIsSavingTheme(true);
-    try {
-      const res = await saveBlogThemeAction(themeId);
-      if (res.success) {
-        addToast("Fundo do Diário Visual atualizado com sucesso!", "success");
-      } else {
-        throw new Error(res.error);
-      }
-    } catch (err: any) {
-      addToast("Erro ao salvar tema: " + err.message, "error");
-    } finally {
-      setIsSavingTheme(false);
-    }
-  };
-
   const handleEdit = (post: any) => {
     setEditingPost(post);
     setIsModalOpen(true);
@@ -113,7 +66,7 @@ export default function BlogManager() {
       key: "title",
       label: "Publicação",
       render: (row) => {
-        const format = row.post_format || row.legacy_payload?.post_format || "article";
+        const format = kindOf(row);
         return (
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-stone-100 flex items-center justify-center text-stone-500 shrink-0 overflow-hidden border border-stone-200">
@@ -127,6 +80,8 @@ export default function BlogManager() {
                 <Quote size={18} className="text-amber-700" />
               ) : format === "video" ? (
                 <Video size={18} className="text-red-600" />
+              ) : format === "text" ? (
+                <AlignLeft size={18} className="text-stone-600" />
               ) : row.type === "library" ? (
                 <FileText size={18} className="text-emerald-700" />
               ) : (
@@ -156,31 +111,9 @@ export default function BlogManager() {
             </Badge>
           );
         }
-        const format = row.post_format || row.legacy_payload?.post_format || "article";
-        if (format === "quote") {
-          return (
-            <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-800 font-bold">
-              FRASE SOLTA
-            </Badge>
-          );
-        }
-        if (format === "video") {
-          return (
-            <Badge variant="outline" className="border-red-300 bg-red-50 text-red-800 font-bold">
-              VÍDEO YOUTUBE
-            </Badge>
-          );
-        }
-        if (format === "photo") {
-          return (
-            <Badge variant="outline" className="border-blue-300 bg-blue-50 text-blue-800 font-bold">
-              MOMENTO VISUAL
-            </Badge>
-          );
-        }
         return (
-          <Badge variant="outline" className="border-stone-300 text-primary font-bold">
-            ARTIGO
+          <Badge variant="outline" className="border-stone-300 font-bold text-primary">
+            {DIARY_KIND_LABELS[kindOf(row)]}
           </Badge>
         );
       },
@@ -204,7 +137,7 @@ export default function BlogManager() {
             <div className="flex items-center gap-1 text-[10px] text-green-600 font-bold uppercase tracking-wider">
               <FileText size={12} /> PDF Anexado
             </div>
-          ) : row.externalUrl || row.youtube_url ? (
+          ) : kindOf(row) === "video" ? (
             <div className="text-[10px] text-red-600 font-bold flex items-center gap-1">
               <Video size={11} /> Player YouTube
             </div>
@@ -231,69 +164,11 @@ export default function BlogManager() {
           }}
           className="bg-primary text-white px-5 py-3 rounded-xl flex items-center gap-2.5 text-xs font-bold uppercase tracking-wider hover:bg-gold transition-all shadow-md active:scale-95 cursor-pointer"
         >
-          <Plus size={16} /> Nova Publicação
+          <Plus size={16} aria-hidden="true" /> Novo bloco
         </button>
       }
     >
-      {/* SELETOR CRIATIVO: FUNDO DO BLOG */}
-      <div className="rounded-3xl border border-stone-200/80 bg-white p-6 shadow-sm space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-              <Palette size={18} />
-            </div>
-            <div>
-              <h3 className="font-serif text-lg font-bold text-stone-800">
-                Fundo do Diário Visual (Reflexões e Movimentos)
-              </h3>
-              <p className="text-xs text-stone-500">
-                Escolha o papel ou textura de fundo exibido publicamente no blog.
-              </p>
-            </div>
-          </div>
-          {isSavingTheme && (
-            <span className="text-xs text-stone-400 animate-pulse">
-              Salvando tema...
-            </span>
-          )}
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 pt-2">
-          {BLOG_THEMES.map((theme) => {
-            const isSelected = currentTheme === theme.id;
-            return (
-              <button
-                key={theme.id}
-                type="button"
-                onClick={() => handleSelectTheme(theme.id)}
-                className={`flex flex-col items-start p-3.5 rounded-2xl border-2 text-left transition-all ${
-                  isSelected
-                    ? "border-primary bg-stone-50 shadow-md ring-2 ring-primary/20 scale-[1.02]"
-                    : "border-stone-200/80 hover:border-stone-300 hover:bg-stone-50/50"
-                }`}
-              >
-                <div className="flex items-center justify-between w-full mb-2">
-                  <div
-                    className="h-6 w-6 rounded-full border border-stone-300 shadow-2xs"
-                    style={{ backgroundColor: theme.color }}
-                  />
-                  {isSelected && (
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-white">
-                      <Check size={12} />
-                    </span>
-                  )}
-                </div>
-                <span className="text-xs font-bold text-stone-800 leading-tight">
-                  {theme.name}
-                </span>
-                <span className="text-[10px] text-stone-400 mt-0.5 line-clamp-1">
-                  {theme.desc}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      <DiaryLayoutPanel posts={blogPosts} />
 
       {/* CARDS DE RESUMO */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
@@ -317,7 +192,7 @@ export default function BlogManager() {
             <Quote size={16} className="text-amber-500" />
           </div>
           <div className="text-2xl font-serif font-bold text-stone-800">
-            {blogPosts.filter((p: any) => (p.post_format || p.legacy_payload?.post_format) === "quote").length}
+            {blogPosts.filter((p: any) => p.type !== "library" && kindOf(p) === "quote").length}
           </div>
         </div>
 
@@ -329,7 +204,7 @@ export default function BlogManager() {
             <Video size={16} className="text-red-500" />
           </div>
           <div className="text-2xl font-serif font-bold text-stone-800">
-            {blogPosts.filter((p: any) => (p.post_format || p.legacy_payload?.post_format) === "video" || p.externalUrl).length}
+            {blogPosts.filter((p: any) => p.type !== "library" && kindOf(p) === "video").length}
           </div>
         </div>
 
@@ -389,7 +264,7 @@ export default function BlogManager() {
           <ModalHeader>
             <div className="flex flex-col">
               <h2 className="font-serif text-2xl font-bold text-stone-800">
-                {editingPost ? "Editar Publicação no Diário" : "Nova Publicação Criativa"}
+                {editingPost ? "Editar bloco do diário" : "Novo bloco do diário"}
               </h2>
               <p className="text-[10px] text-stone-400 uppercase tracking-widest font-bold">
                 Diário Visual Reflexões e Movimentos

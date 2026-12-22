@@ -1,23 +1,39 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Download,
+  Eraser,
   ExternalLink,
   Highlighter,
   Moon,
-  Printer,
-  Sun,
-  X,
   Palette,
+  Printer,
+  X,
 } from "lucide-react";
 import { SafeHtml } from "./SafeHtml";
 import styles from "./PDFReader.module.css";
+import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
+import {
+  highlightSegments,
+  highlightToRange,
+  mergeHighlights,
+  rangeToHighlight,
+  readHighlights,
+  readReaderTheme,
+  safeLocalStorage,
+  subtractHighlight,
+  writeHighlights,
+  writeReaderTheme,
+  type ReaderTheme,
+  type TextHighlight,
+} from "@/lib/reader/highlights";
 
 interface PDFReaderProps {
   isOpen: boolean;
   onClose: () => void;
   article: {
+    id?: string | number;
     title: string;
     pdfUrl?: string;
     pdf_url?: string;
@@ -27,116 +43,208 @@ interface PDFReaderProps {
   } | null;
 }
 
-export default function PDFReader({ isOpen, onClose, article }: PDFReaderProps) {
-  // Themes: "pastel" (default soft pastel tone) or "black" (black mode)
-  const [theme, setTheme] = useState<"pastel" | "black">("pastel");
+const HIGHLIGHT_NAME = "fv-reader-highlight";
+const MARK_ATTR = "data-fv-reader-mark";
+
+function supportsCssHighlights() {
+  return (
+    typeof CSS !== "undefined" &&
+    "highlights" in CSS &&
+    typeof Highlight !== "undefined"
+  );
+}
+
+/** Remove os <mark> do fallback sem alterar o texto. */
+function unwrapMarks(root: HTMLElement) {
+  root.querySelectorAll(`mark[${MARK_ATTR}]`).forEach((mark) => {
+    const parent = mark.parentNode;
+    if (!parent) return;
+    while (mark.firstChild) parent.insertBefore(mark.firstChild, mark);
+    parent.removeChild(mark);
+  });
+  root.normalize();
+}
+
+/**
+ * Pinta as marcações: Custom Highlight API quando existe (não mexe no DOM);
+ * senão envolve cada pedaço de texto num <mark>.
+ */
+function paintHighlights(root: HTMLElement, list: TextHighlight[]) {
+  if (supportsCssHighlights()) {
+    const ranges = list
+      .map((item) => highlightToRange(root, item))
+      .filter((range): range is Range => range !== null);
+    if (ranges.length)
+      CSS.highlights.set(HIGHLIGHT_NAME, new Highlight(...ranges));
+    else CSS.highlights.delete(HIGHLIGHT_NAME);
+    return;
+  }
+
+  unwrapMarks(root);
+  // Do fim para o começo: envolver um pedaço não desloca os anteriores.
+  const segments = list
+    .flatMap((item) => highlightSegments(root, item))
+    .reverse();
+  for (const { node, start, end } of segments) {
+    const target = node.splitText(start);
+    target.splitText(end - start);
+    const mark = root.ownerDocument.createElement("mark");
+    mark.setAttribute(MARK_ATTR, "");
+    mark.className = styles.fallbackMark;
+    target.parentNode?.insertBefore(mark, target);
+    mark.appendChild(target);
+  }
+}
+
+export default function PDFReader({
+  isOpen,
+  onClose,
+  article,
+}: PDFReaderProps) {
+  const [theme, setTheme] = useState<ReaderTheme>("pastel");
   const [failed, setFailed] = useState(false);
   const [notice, setNotice] = useState("");
-  const [highlightCount, setHighlightCount] = useState(0);
+  const [highlights, setHighlights] = useState<TextHighlight[]>([]);
 
   const dialog = useRef<HTMLDialogElement>(null);
   const content = useRef<HTMLDivElement>(null);
-  const ranges = useRef<Range[]>([]);
   const pdfFrameRef = useRef<HTMLIFrameElement>(null);
 
   const pdf = article?.pdf_url || article?.pdfUrl || "";
+  const articleKey = article ? String(article.id ?? article.title) : "";
+  const canHighlight = Boolean(article?.content) && (!pdf || failed);
+
+  useBodyScrollLock(isOpen && Boolean(article));
 
   useEffect(() => {
-    if (!isOpen) return;
+    setTheme(readReaderTheme(safeLocalStorage()));
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen || !article) return;
     const node = dialog.current;
     const opener = document.activeElement as HTMLElement | null;
-    node?.showModal();
+    if (node && !node.open) node.showModal();
     return () => {
-      node?.close();
-      opener?.focus();
+      if (node?.open) node.close();
+      opener?.focus?.();
     };
-  }, [isOpen]);
+  }, [isOpen, article]);
 
   useEffect(() => {
     setFailed(false);
     setNotice("");
-    setHighlightCount(0);
-    ranges.current = [];
-    if (typeof CSS !== "undefined" && "highlights" in CSS) {
-      CSS.highlights.delete("fv-reader-highlight");
-    }
+    setHighlights(
+      articleKey ? readHighlights(safeLocalStorage(), articleKey) : [],
+    );
     return () => {
-      if (typeof CSS !== "undefined" && "highlights" in CSS) {
-        CSS.highlights.delete("fv-reader-highlight");
-      }
+      if (supportsCssHighlights()) CSS.highlights.delete(HIGHLIGHT_NAME);
     };
-  }, [article]);
+  }, [articleKey]);
 
-  const highlight = () => {
+  // Reaplica as marcações quando o texto aparece (SafeHtml sanitiza após montar)
+  // ou quando a lista muda.
+  useEffect(() => {
+    const root = content.current;
+    if (!root || !isOpen) return;
+    let observer: MutationObserver | null = null;
+    const paint = () => {
+      observer?.disconnect();
+      paintHighlights(root, highlights);
+      observer?.observe(root, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      });
+    };
+    observer = new MutationObserver(paint);
+    paint();
+    return () => observer?.disconnect();
+  }, [highlights, isOpen, canHighlight]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(""), 3200);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  const changeTheme = (next: ReaderTheme) => {
+    setTheme(next);
+    writeReaderTheme(safeLocalStorage(), next);
+  };
+
+  const persist = useCallback(
+    (next: TextHighlight[]) => {
+      setHighlights(next);
+      writeHighlights(safeLocalStorage(), articleKey, next);
+    },
+    [articleKey],
+  );
+
+  const selectedHighlight = (): TextHighlight | null => {
     const selection = window.getSelection();
+    const root = content.current;
     if (
       !selection ||
       selection.isCollapsed ||
-      !content.current?.contains(selection.anchorNode) ||
-      !content.current.contains(selection.focusNode)
+      !root ||
+      selection.rangeCount === 0
     ) {
+      return null;
+    }
+    return rangeToHighlight(root, selection.getRangeAt(0));
+  };
+
+  const markSelection = () => {
+    const selected = selectedHighlight();
+    if (!selected) {
       setNotice("Selecione um trecho do texto antes de marcar.");
       return;
     }
+    const next = mergeHighlights([...highlights, selected]);
+    window.getSelection()?.removeAllRanges();
+    persist(next);
+    setNotice(
+      `Trecho marcado. ${next.length} ${next.length === 1 ? "marcação salva" : "marcações salvas"} neste navegador.`,
+    );
+  };
 
-    try {
-      const range = selection.getRangeAt(0);
-
-      if (typeof CSS !== "undefined" && "highlights" in CSS && typeof Highlight !== "undefined") {
-        ranges.current.push(range.cloneRange());
-        CSS.highlights.set("fv-reader-highlight", new Highlight(...ranges.current));
-        selection.removeAllRanges();
-        setHighlightCount(ranges.current.length);
-        setNotice(`Trecho marcado! (${ranges.current.length} trecho${ranges.current.length > 1 ? "s" : ""})`);
-      } else {
-        // Fallback: wrap selection in mark element
-        const mark = document.createElement("mark");
-        mark.className = styles.fallbackMark || "fv-reader-mark";
-        mark.style.backgroundColor = theme === "black" ? "#fcd34d" : "#fed701";
-        mark.style.color = "#1a2016";
-        mark.style.borderRadius = "3px";
-        mark.style.padding = "1px 3px";
-        range.surroundContents(mark);
-        selection.removeAllRanges();
-        setHighlightCount((c) => c + 1);
-        setNotice("Trecho marcado no texto!");
-      }
-    } catch {
-      setNotice("Não foi possível marcar este trecho específico. Tente selecionar dentro de um único parágrafo.");
+  const unmarkSelection = () => {
+    const selected = selectedHighlight();
+    if (!selected) {
+      setNotice("Selecione o trecho marcado que deseja desmarcar.");
+      return;
     }
+    window.getSelection()?.removeAllRanges();
+    persist(subtractHighlight(highlights, selected));
+    setNotice("Marcação removida do trecho.");
   };
 
   const clearHighlights = () => {
-    ranges.current = [];
-    if (typeof CSS !== "undefined" && "highlights" in CSS) {
-      CSS.highlights.delete("fv-reader-highlight");
-    }
-    if (content.current) {
-      const marks = content.current.querySelectorAll(`.${styles.fallbackMark || "fv-reader-mark"}`);
-      marks.forEach((m) => {
-        const parent = m.parentNode;
-        while (m.firstChild) parent?.insertBefore(m.firstChild, m);
-        parent?.removeChild(m);
-      });
-    }
-    setHighlightCount(0);
-    setNotice("Marcações removidas.");
+    persist([]);
+    setNotice("Todas as marcações deste texto foram removidas.");
   };
 
   const handlePrint = () => {
-    if (pdf && pdfFrameRef.current) {
+    if (pdf && !failed && pdfFrameRef.current) {
       try {
         pdfFrameRef.current.contentWindow?.focus();
         pdfFrameRef.current.contentWindow?.print();
+        return;
       } catch {
-        window.open(pdf, "_blank");
+        // PDF de outro domínio: o navegador não deixa imprimir pelo iframe.
+        window.open(pdf, "_blank", "noopener,noreferrer");
+        return;
       }
-    } else {
-      window.print();
     }
+    window.print();
   };
 
   if (!isOpen || !article) return null;
+
+  // Botões de marcação mantêm a seleção ao serem tocados/clicados.
+  const keepSelection = (event: React.PointerEvent | React.MouseEvent) =>
+    event.preventDefault();
 
   return (
     <dialog
@@ -148,102 +256,123 @@ export default function PDFReader({ isOpen, onClose, article }: PDFReaderProps) 
         event.preventDefault();
         onClose();
       }}
+      onClick={(event) => {
+        // Clique no fundo escurecido (fora da janela) fecha.
+        if (event.target === event.currentTarget) onClose();
+      }}
     >
       <header className={styles.header}>
         <div className={styles.headerTitleWrap}>
-          <span className={styles.eyebrowTag}>Biblioteca Viva · Modo Leitura</span>
+          <span className={styles.eyebrowTag}>Biblioteca Viva · Leitura</span>
           <h2 id="reader-title" className={styles.headerTitle}>
             {article.title}
           </h2>
         </div>
 
         <div className={styles.actions}>
-          {/* Marcador de texto para artigos */}
-          {!pdf && (
-            <div className={styles.toolGroup}>
+          {canHighlight && (
+            <div
+              className={styles.toolGroup}
+              role="group"
+              aria-label="Marcações"
+            >
               <button
                 type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={highlight}
+                onPointerDown={keepSelection}
+                onMouseDown={keepSelection}
+                onClick={markSelection}
                 className={styles.actionBtn}
-                title="Selecione o texto e clique para marcar"
+                title="Selecione um trecho e toque para destacar"
               >
-                <Highlighter size={16} />
-                <span>Marcar texto</span>
-                {highlightCount > 0 && (
-                  <span className={styles.counterBadge}>{highlightCount}</span>
+                <Highlighter size={16} aria-hidden />
+                <span>Marcar</span>
+                {highlights.length > 0 && (
+                  <span
+                    className={styles.counterBadge}
+                    aria-label={`${highlights.length} marcações`}
+                  >
+                    {highlights.length}
+                  </span>
                 )}
               </button>
-              {highlightCount > 0 && (
-                <button
-                  type="button"
-                  onClick={clearHighlights}
-                  className={styles.subActionBtn}
-                  title="Limpar marcações"
-                >
-                  Limpar
-                </button>
+              {highlights.length > 0 && (
+                <>
+                  <button
+                    type="button"
+                    onPointerDown={keepSelection}
+                    onMouseDown={keepSelection}
+                    onClick={unmarkSelection}
+                    className={styles.subActionBtn}
+                    title="Selecione um trecho marcado e toque para desmarcar"
+                  >
+                    <Eraser size={14} aria-hidden /> Desmarcar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={clearHighlights}
+                    className={styles.subActionBtn}
+                  >
+                    Limpar tudo
+                  </button>
+                </>
               )}
             </div>
           )}
 
-          {/* Seletor Tom Pastel / Black Mode */}
-          <div className={styles.themeToggleGroup} role="group" aria-label="Tema de leitura">
+          <div
+            className={styles.themeToggleGroup}
+            role="group"
+            aria-label="Fundo da leitura"
+          >
             <button
               type="button"
               aria-pressed={theme === "pastel"}
-              onClick={() => setTheme("pastel")}
+              onClick={() => changeTheme("pastel")}
               className={`${styles.themeOption} ${theme === "pastel" ? styles.themeOptionActive : ""}`}
-              title="Ler com fundo tom pastel suave"
             >
-              <Palette size={14} />
-              <span>Tom Pastel</span>
+              <Palette size={14} aria-hidden />
+              <span>Pastel</span>
             </button>
             <button
               type="button"
-              aria-pressed={theme === "black"}
-              onClick={() => setTheme("black")}
-              className={`${styles.themeOption} ${theme === "black" ? styles.themeOptionActive : ""}`}
-              title="Ler em black mode"
+              aria-pressed={theme === "dark"}
+              onClick={() => changeTheme("dark")}
+              className={`${styles.themeOption} ${theme === "dark" ? styles.themeOptionActive : ""}`}
             >
-              <Moon size={14} />
-              <span>Black Mode</span>
+              <Moon size={14} aria-hidden />
+              <span>Escuro</span>
             </button>
           </div>
 
-          {/* Botão Imprimir */}
           <button
             type="button"
             onClick={handlePrint}
             className={styles.actionBtn}
-            title="Imprimir este documento"
           >
-            <Printer size={16} />
+            <Printer size={16} aria-hidden />
             <span>Imprimir</span>
           </button>
 
-          {/* Link para PDF se disponível */}
           {pdf && (
             <a
               href={pdf}
               target="_blank"
               rel="noreferrer"
               className={styles.actionBtn}
-              title="Abrir arquivo PDF em nova aba"
+              aria-label="Abrir PDF em nova aba"
             >
-              <ExternalLink size={16} />
+              <ExternalLink size={16} aria-hidden />
               <span>Abrir PDF</span>
             </a>
           )}
 
-          {/* Fechar */}
           <button
             type="button"
-            aria-label="Fechar janela de leitura"
+            aria-label="Fechar leitura"
             onClick={onClose}
             className={styles.closeBtn}
           >
-            <X size={20} />
+            <X size={20} aria-hidden />
           </button>
         </div>
       </header>
@@ -253,18 +382,17 @@ export default function PDFReader({ isOpen, onClose, article }: PDFReaderProps) 
           <>
             <div className={styles.pdfBanner}>
               <p className={styles.note}>
-                Visualizando documento digital. Para imprimir ou marcar diretamente no PDF, use os controles integrados do leitor.
+                Documento em PDF. Para marcar trechos, use as ferramentas do
+                próprio leitor de PDF.
               </p>
-              <div className="flex gap-2">
-                <a
-                  href={pdf}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={styles.pdfLinkBtn}
-                >
-                  <Download size={14} /> Baixar PDF
-                </a>
-              </div>
+              <a
+                href={pdf}
+                target="_blank"
+                rel="noreferrer"
+                className={styles.pdfLinkBtn}
+              >
+                <Download size={14} aria-hidden /> Baixar PDF
+              </a>
             </div>
             <iframe
               ref={pdfFrameRef}
@@ -275,9 +403,11 @@ export default function PDFReader({ isOpen, onClose, article }: PDFReaderProps) 
             />
           </>
         ) : (
-          <div ref={content} className={styles.paper}>
+          <article className={styles.paper}>
             <header className={styles.paperHeader}>
-              <p className={styles.paperCategory}>Instituto Figura Viva · Leitura</p>
+              <p className={styles.paperCategory}>
+                Instituto Figura Viva · Leitura
+              </p>
               <h1>{article.title}</h1>
               {article.subtitle && (
                 <p className={styles.paperSubtitle}>{article.subtitle}</p>
@@ -288,31 +418,42 @@ export default function PDFReader({ isOpen, onClose, article }: PDFReaderProps) 
               <hr className={styles.paperDivider} />
             </header>
 
-            {failed ? (
+            {failed && (
               <div className={styles.failedBox}>
                 <p>Não foi possível carregar o visualizador embutido.</p>
-                <a href={pdf} target="_blank" rel="noreferrer" className={styles.actionBtn}>
-                  <Download size={16} /> Abrir arquivo externamente
+                <a
+                  href={pdf}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={styles.pdfLinkBtn}
+                >
+                  <Download size={16} aria-hidden /> Abrir arquivo
                 </a>
               </div>
-            ) : article.content ? (
-              <div className={styles.articleContent}>
+            )}
+            {article.content ? (
+              <div ref={content} className={styles.articleContent}>
                 <SafeHtml html={article.content} />
               </div>
             ) : (
-              <p className={styles.emptyNote}>
-                {article.subtitle || "Conteúdo do artigo disponível para leitura."}
-              </p>
+              !failed && (
+                <p className={styles.emptyNote}>
+                  {article.subtitle || "Conteúdo disponível em breve."}
+                </p>
+              )
             )}
-          </div>
+          </article>
         )}
       </div>
 
-      {notice && (
-        <div className={styles.toastNotice} role="status">
-          <span>{notice}</span>
-        </div>
-      )}
+      <div
+        className={styles.toastNotice}
+        role="status"
+        aria-live="polite"
+        hidden={!notice}
+      >
+        {notice}
+      </div>
     </dialog>
   );
 }
