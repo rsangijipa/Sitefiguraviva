@@ -5,6 +5,7 @@ import {
   PUBLIC_POST_COLUMNS,
 } from "./public-content-columns";
 import { mapPublicCourse, mapPublicPost } from "./supabaseContentRepository";
+import { isCoursePast } from "@/features/courses/domain/course-timeline";
 
 /** A failed request stays undefined so the client retries instead of caching emptiness. */
 export async function readHomePreview() {
@@ -18,7 +19,7 @@ export async function readHomePreview() {
         .in("status", ["open", "closed"])
         .order("created_at", { ascending: false })
         .order("id")
-        .limit(3),
+        .limit(12),
       client
         .from("posts")
         .select(PUBLIC_POST_COLUMNS)
@@ -27,9 +28,13 @@ export async function readHomePreview() {
         .order("id")
         .limit(3),
     ]);
+    // Past-dated courses live in the catalog history, not on the home page.
     const courseResult =
       courses.status === "fulfilled" && !courses.value.error
-        ? (courses.value.data ?? []).map(mapPublicCourse)
+        ? (courses.value.data ?? [])
+            .map(mapPublicCourse)
+            .filter((course) => !isCoursePast(course))
+            .slice(0, 3)
         : undefined;
     const postResult =
       posts.status === "fulfilled" && !posts.value.error

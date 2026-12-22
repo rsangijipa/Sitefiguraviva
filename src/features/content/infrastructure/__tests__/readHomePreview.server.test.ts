@@ -26,7 +26,7 @@ it("keeps a failed course preview uncached while preserving successful posts", a
     posts: [],
     gallery: [],
   });
-  expect(courses.limit).toHaveBeenCalledWith(3);
+  expect(courses.limit).toHaveBeenCalledWith(12);
   expect(courses.order).toHaveBeenLastCalledWith("id");
   log.mockRestore();
 });
