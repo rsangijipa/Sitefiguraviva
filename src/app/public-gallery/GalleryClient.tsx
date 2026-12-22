@@ -286,7 +286,7 @@ export default function GalleryClient({
                 />
                 <input
                   type="search"
-                  aria-label="Buscar momentos"
+                  aria-label="Buscar momentos fotográficos"
                   placeholder="Buscar fotos…"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
