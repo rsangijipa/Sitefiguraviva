@@ -107,7 +107,7 @@ import JsonLd from "@/components/system/JsonLd";
 import GoogleAnalytics from "@/components/system/GoogleAnalytics";
 import CookieConsent from "@/components/system/CookieConsent";
 import FloatingControls from "@/components/ui/FloatingControls";
-import Script from "next/script";
+import { THEME_INIT_SCRIPT } from "@/lib/theme-init.shared";
 
 export default async function RootLayout({
   children,
@@ -122,7 +122,9 @@ export default async function RootLayout({
       data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
-      <head><Script src="/theme-init.js" strategy="beforeInteractive" /></head>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="antialiased bg-paper text-text overflow-x-hidden">
         <a href="#main-content" className="skip-to-content">
           Pular para o conteúdo principal

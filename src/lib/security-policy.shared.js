@@ -1,3 +1,5 @@
+import { THEME_INIT_HASH } from "./theme-init.shared.js";
+
 /** Canonical CSP directives for static public and dynamic protected pages. */
 export function contentSecurityPolicy(nonce = null, development = false) {
   if (nonce !== null && !/^[A-Za-z0-9+/=_-]+$/.test(nonce))
@@ -6,7 +8,7 @@ export function contentSecurityPolicy(nonce = null, development = false) {
     [
       "default-src 'self'",
       "manifest-src 'self'",
-      `script-src 'self' ${nonce ? `'nonce-${nonce}' 'strict-dynamic'` : "'unsafe-inline' https://www.google-analytics.com https://www.googletagmanager.com https://www.gstatic.com https://*.behold.so https://w.behold.so"}${development ? " 'unsafe-eval'" : ""}`,
+      `script-src 'self' ${nonce ? `'nonce-${nonce}' 'strict-dynamic' '${THEME_INIT_HASH}'` : "'unsafe-inline' https://www.google-analytics.com https://www.googletagmanager.com https://www.gstatic.com https://*.behold.so https://w.behold.so"}${development ? " 'unsafe-eval'" : ""}`,
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' blob: data: https://*.supabase.co https://firebasestorage.googleapis.com https://storage.googleapis.com https://lh3.googleusercontent.com https://img.youtube.com https://i.ytimg.com https://*.behold.so",
       "media-src 'self' blob: data: https://*.supabase.co https://firebasestorage.googleapis.com https://storage.googleapis.com",

@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import styles from "./HeroTree3D.module.css";
 
@@ -47,16 +46,6 @@ export default function HeroTree3D() {
 
   return (
     <div ref={stageRef} className={styles.stage} data-tree-ready={ready}>
-      <div className={styles.fallback} aria-hidden="true" data-visible={!ready}>
-        <Image
-          className={styles.poster}
-          fill
-          priority
-          unoptimized
-          src="/assets/fv/hero-tree-poster.webp"
-          alt=""
-        />
-      </div>
       <canvas
         className={styles.canvas}
         role="img"

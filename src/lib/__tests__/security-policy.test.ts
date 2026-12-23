@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { THEME_INIT_SCRIPT } from "../theme-init.shared";
 import { protectedContentSecurityPolicy } from "../security-policy";
 it("requires a nonce and prevents inline/eval scripts in production", () => {
   const policy = protectedContentSecurityPolicy("safeNonce123");
@@ -29,4 +31,11 @@ it("shares resource directives between static and nonce-protected routes", () =>
   expect(contentSecurityPolicy()).toContain(
     "media-src 'self' blob: data: https://*.supabase.co",
   );
+});
+
+it("allows the inline theme script by hash, only where a nonce is required", () => {
+  const hash = `'sha256-${createHash("sha256").update(THEME_INIT_SCRIPT).digest("base64")}'`;
+  expect(protectedContentSecurityPolicy("safe")).toContain(hash);
+  // Um hash na política pública anularia o 'unsafe-inline' dela.
+  expect(contentSecurityPolicy()).not.toContain("sha256-");
 });
