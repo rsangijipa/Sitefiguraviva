@@ -98,6 +98,7 @@ async function run(
     "/admin/inscricoes",
     "/admin/financeiro",
     "/admin/mensagens",
+    "/admin/users",
   ])
     revalidatePath(path);
   return { success: true };
@@ -257,6 +258,58 @@ export async function createCharge(input: z.infer<typeof chargeSchema>) {
           ? `+${toWhatsAppNumber(data.payerPhone)}`
           : null,
         p_description: data.description,
+        p_total_cents: data.totalCents,
+        p_installments: plan(
+          data.totalCents,
+          data.installments,
+          data.firstDueDate,
+        ),
+      });
+      check(error);
+    },
+  );
+}
+
+/** Cria as parcelas de quem foi confirmado sem cobrança. */
+export async function createSignupCharges(
+  signupId: string,
+  payment: z.infer<typeof paymentSchema>,
+) {
+  return run(
+    "SIGNUP_CHARGES_CREATED",
+    { collection: "course_signups", id: signupId },
+    async (actor) => {
+      const id = uuid.parse(signupId);
+      const data = paymentSchema.parse(payment);
+      const signup = await db()
+        .from("course_signups")
+        .select("full_name,phone,course_title,status")
+        .eq("id", id)
+        .maybeSingle();
+      check(signup.error);
+      if (!signup.data)
+        throw new OperationError(KNOWN_ERRORS["Signup not found"]);
+      if (signup.data.status !== "confirmada")
+        throw new OperationError(
+          "Confirme a inscrição antes de criar parcelas.",
+        );
+      const existing = await db()
+        .from("finance_charges")
+        .select("id")
+        .eq("signup_id", id)
+        .neq("status", "cancelada")
+        .limit(1);
+      check(existing.error);
+      if (existing.data?.length)
+        throw new OperationError(
+          "Esta inscrição já tem parcelas. Atualize a página.",
+        );
+      const { error } = await db().rpc("create_finance_charges", {
+        p_actor: actor,
+        p_signup: id,
+        p_payer: signup.data.full_name,
+        p_phone: signup.data.phone,
+        p_description: signup.data.course_title,
         p_total_cents: data.totalCents,
         p_installments: plan(
           data.totalCents,

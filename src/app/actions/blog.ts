@@ -13,6 +13,9 @@ import {
   DIARY_SIZES,
   DIARY_TONES,
 } from "@/features/blog/diary-blocks";
+import { hasContent, plainText, summarize } from "@/features/blog/post-html";
+import { isCivilDate } from "@/features/operations/domain/finance";
+import { todayInBrazil } from "@/features/courses/domain/course-timeline";
 import { getYouTubeVideoId, safeContentUrl } from "@/lib/course-content/media";
 
 // Posts live only in Supabase's `posts` table (see
@@ -33,6 +36,12 @@ const blogPostSchema = z
     tone: z.enum(DIARY_TONES).default("paper"),
     author: z.string().trim().max(120).optional().default(""),
     readingTime: z.string().trim().max(40).optional().default(""),
+    tags: z.array(z.string().trim().min(1).max(60)).max(20).optional(),
+    /** Dia mostrado no blog; ausente mantém a data atual da postagem. */
+    published_on: z
+      .string()
+      .refine(isCivilDate, "Informe uma data válida.")
+      .optional(),
   })
   .superRefine((value, context) => {
     const issue = (path: string, message: string) =>
@@ -52,7 +61,7 @@ const blogPostSchema = z
 
     if (
       (format === "article" || format === "text" || format === "quote") &&
-      !value.content.trim()
+      !hasContent(value.content)
     ) {
       issue(
         "content",
@@ -77,13 +86,6 @@ function slugify(title: string): string {
     .replace(/-{2,}/g, "-")
     .replace(/^-|-$/g, "")
     .slice(0, 80);
-}
-
-function plainText(html: string): string {
-  return html
-    .replace(/<[^>]*>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
 }
 
 export async function saveBlogPostAction(id: string | null, data: unknown) {
@@ -124,9 +126,27 @@ export async function saveBlogPostAction(id: string | null, data: unknown) {
     delete legacy.bg_style;
     const youtubeId = getYouTubeVideoId(input.youtube_url);
 
+    const now = new Date().toISOString();
+    const publishedOn = input.published_on;
+    if (publishedOn && publishedOn > todayInBrazil())
+      return {
+        success: false,
+        error: "A data da postagem não pode ser no futuro.",
+      };
+    // Meio-dia no Brasil mantém o mesmo dia em qualquer fuso de leitura.
+    const publishedAt = !publishedOn
+      ? id
+        ? undefined
+        : now
+      : publishedOn === todayInBrazil()
+        ? now
+        : `${publishedOn}T12:00:00-03:00`;
+
     const payload = {
       title,
-      excerpt: input.excerpt || null,
+      excerpt: input.excerpt.trim() || summarize(input.content) || null,
+      ...(input.tags ? { tags: [...new Set(input.tags)] } : {}),
+      ...(publishedAt ? { published_at: publishedAt } : {}),
       content: input.content || "",
       type: input.type,
       image_url: safeContentUrl(input.image) || null,
@@ -145,7 +165,7 @@ export async function saveBlogPostAction(id: string | null, data: unknown) {
       },
       slug,
       is_published: true,
-      updated_at: new Date().toISOString(),
+      updated_at: now,
     };
 
     const { error } = id
@@ -153,13 +173,13 @@ export async function saveBlogPostAction(id: string | null, data: unknown) {
       : await supabase.from("posts").insert({
           ...payload,
           id: postId,
-          created_at: new Date().toISOString(),
+          created_at: now,
         });
 
     if (error) throw error;
 
     revalidatePath("/");
-    revalidatePath("/blog");
+    revalidatePath("/blog", "layout");
     revalidatePath("/admin/blog");
     return { success: true };
   } catch (error: any) {
@@ -182,7 +202,7 @@ export async function deleteBlogPostAction(id: string) {
     if (error) throw error;
 
     revalidatePath("/");
-    revalidatePath("/blog");
+    revalidatePath("/blog", "layout");
     revalidatePath("/admin/blog");
     return { success: true };
   } catch (error: any) {
@@ -199,7 +219,7 @@ const diarySettingsSchema = z.object({
       "Fundo inválido",
     ),
   backgroundImageUrl: z.string().trim().optional().nullable(),
-  order: z.array(z.string().min(1).max(80)).max(1000),
+  order: z.array(z.string().min(1).max(80)).max(1000).optional().default([]),
 });
 
 /** Salva o fundo do diário e a ordem dos blocos (public_pages, chave blog_diary). */
@@ -225,7 +245,7 @@ export async function saveDiarySettingsAction(data: unknown) {
       );
     if (error) throw error;
 
-    revalidatePath("/blog");
+    revalidatePath("/blog", "layout");
     revalidatePath("/admin/blog");
     return { success: true };
   } catch (error: any) {

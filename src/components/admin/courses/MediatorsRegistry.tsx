@@ -8,6 +8,7 @@ import {
 } from "@/app/actions/admin/mediators";
 import MediatorProfileEditor from "./MediatorProfileEditor";
 import Button from "@/components/ui/Button";
+import { MediatorList } from "./MediatorList";
 import type { Mediator } from "@/utils/mediators";
 
 export default function MediatorsRegistry() {
@@ -69,18 +70,20 @@ export default function MediatorsRegistry() {
   return (
     <section
       id="mediadores"
-      className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5"
+      className="space-y-3 rounded-xl border border-stone-200 bg-white p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-serif text-2xl text-primary">
+          <h2 className="font-serif text-lg text-primary">
             Cadastro de mediadores
           </h2>
-          <p className="text-sm text-stone-600">
+          <p className="text-xs text-stone-600">
             Cadastre cada pessoa uma vez e selecione seu perfil nos cursos.
           </p>
         </div>
         <Button
+          size="sm"
+          variant="outline"
           disabled={saving || uploading || !!draft}
           onClick={() => {
             setMessage("");
@@ -140,46 +143,23 @@ export default function MediatorsRegistry() {
       ) : loading ? (
         <p role="status">Carregando cadastro…</p>
       ) : (
-        <ul className="divide-y divide-stone-100">
-          {items.map((member) => (
-            <li
-              key={member.id}
-              className="flex flex-wrap items-center justify-between gap-3 py-3"
-            >
-              <div>
-                <p className="font-semibold">{member.name}</p>
-                <p className="text-sm text-stone-500">{member.role}</p>
-              </div>
-              <div className="flex gap-3">
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => {
-                    setDraft(member);
-                    setError("");
-                    setMessage("");
-                  }}
-                  className="min-h-11 px-3 text-primary underline"
-                  aria-label={`Editar ${member.name}`}
-                >
-                  Editar
-                </button>
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => void remove(member)}
-                  className="min-h-11 px-3 text-red-700 underline"
-                  aria-label={`Excluir ${member.name}`}
-                >
-                  Excluir
-                </button>
-              </div>
-            </li>
-          ))}
+        <>
           {!items.length && !error && (
-            <li className="py-3">Nenhum mediador cadastrado.</li>
+            <p className="text-sm text-stone-600">
+              Nenhum mediador cadastrado.
+            </p>
           )}
-        </ul>
+          <MediatorList
+            items={items}
+            disabled={saving}
+            onEdit={(member) => {
+              setDraft(member);
+              setError("");
+              setMessage("");
+            }}
+            onRemove={(member) => void remove(member)}
+          />
+        </>
       )}
     </section>
   );

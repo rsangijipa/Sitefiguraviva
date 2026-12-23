@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useCallback, useRef, useState, useTransition } from "react";
 import { useBlogPosts } from "@/hooks/useContent";
 import { useToast } from "@/context/ToastContext";
 import {
@@ -20,7 +20,9 @@ import {
 import { AdminPageShell } from "@/components/admin/AdminPageShell";
 import { DataTable, Column } from "@/components/admin/DataTable";
 import { Badge } from "@/components/ui/Badge";
-import { createSupabaseBrowserClient } from "@/infrastructure/supabase/client";
+import { deleteBlogPostAction } from "@/app/actions/blog";
+import { formatDay } from "@/features/operations/domain/finance";
+import { postDay } from "@/features/blog/blog-archive";
 import {
   Modal,
   ModalContent,
@@ -39,7 +41,22 @@ export default function BlogManager() {
   const [isPending, startTransition] = useTransition();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingPost, setEditingPost] = useState<any>(null);
+  const dirty = useRef(false);
+  const markDirty = useCallback(() => {
+    dirty.current = true;
+  }, []);
+  // Um clique fora da janela não pode apagar um texto que ainda não foi salvo.
+  const closeForm = useCallback(() => {
+    if (
+      dirty.current &&
+      !confirm("Fechar sem salvar? O que você escreveu será perdido.")
+    )
+      return;
+    dirty.current = false;
+    setIsModalOpen(false);
+  }, []);
   const handleEdit = (post: any) => {
+    dirty.current = false;
     setEditingPost(post);
     setIsModalOpen(true);
   };
@@ -49,9 +66,8 @@ export default function BlogManager() {
 
     startTransition(async () => {
       try {
-        const supabase = createSupabaseBrowserClient();
-        const { error } = await supabase.from("posts").delete().eq("id", id);
-        if (error) throw error;
+        const result = await deleteBlogPostAction(id);
+        if (!result.success) throw new Error(result.error);
         addToast("Publicação excluída.", "success");
         refetch();
       } catch (error) {
@@ -93,7 +109,7 @@ export default function BlogManager() {
                 {row.title}
               </span>
               <div className="flex items-center gap-2 text-[10px] text-stone-400 font-mono">
-                <User size={10} /> {row.author || "Lilian Vanessa Nicacio"}
+                <User size={10} /> {row.author || "Instituto Figura Viva"}
               </div>
             </div>
           </div>
@@ -107,12 +123,15 @@ export default function BlogManager() {
         if (row.type === "library") {
           return (
             <Badge variant="secondary" className="font-bold">
-              PDF BIBLIOTECA
+              PDF da biblioteca
             </Badge>
           );
         }
         return (
-          <Badge variant="outline" className="border-stone-300 font-bold text-primary">
+          <Badge
+            variant="outline"
+            className="border-stone-300 font-bold text-primary"
+          >
             {DIARY_KIND_LABELS[kindOf(row)]}
           </Badge>
         );
@@ -124,28 +143,7 @@ export default function BlogManager() {
       render: (row) => (
         <div className="flex items-center gap-1.5 text-xs text-stone-500 font-medium whitespace-nowrap">
           <Calendar size={12} className="text-stone-300" />
-          {row.date || (row.created_at ? new Date(row.created_at).toLocaleDateString("pt-BR") : "—")}
-        </div>
-      ),
-    },
-    {
-      key: "stats",
-      label: "Detalhes",
-      render: (row) => (
-        <div className="flex flex-col gap-1">
-          {row.type === "library" ? (
-            <div className="flex items-center gap-1 text-[10px] text-green-600 font-bold uppercase tracking-wider">
-              <FileText size={12} /> PDF Anexado
-            </div>
-          ) : kindOf(row) === "video" ? (
-            <div className="text-[10px] text-red-600 font-bold flex items-center gap-1">
-              <Video size={11} /> Player YouTube
-            </div>
-          ) : (
-            <div className="text-[10px] text-stone-400 font-medium">
-              {row.readingTime || "3 min"} de leitura
-            </div>
-          )}
+          {formatDay(postDay(toDiaryBlock(row).date) ?? "—")}
         </div>
       ),
     },
@@ -153,74 +151,22 @@ export default function BlogManager() {
 
   return (
     <AdminPageShell
-      title="Diário Visual & Blog Pessoal"
-      description="Gerencie reflexões, poesias, momentos fotográficos, vídeos do YouTube e personalize a identidade visual do blog."
+      title="Diário visual"
+      description="Escreva como em um blog: texto, fotos e vídeos do YouTube na mesma postagem."
       breadcrumbs={[{ label: "Blog" }]}
       actions={
         <button
           onClick={() => {
+            dirty.current = false;
             setEditingPost(null);
             setIsModalOpen(true);
           }}
           className="bg-primary text-white px-5 py-3 rounded-xl flex items-center gap-2.5 text-xs font-bold uppercase tracking-wider hover:bg-gold transition-all shadow-md active:scale-95 cursor-pointer"
         >
-          <Plus size={16} aria-hidden="true" /> Novo bloco
+          <Plus size={16} aria-hidden="true" /> Nova postagem
         </button>
       }
     >
-      <DiaryLayoutPanel posts={blogPosts} />
-
-      {/* CARDS DE RESUMO */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div className="bg-white/80 p-5 rounded-2xl border border-stone-200/80 shadow-2xs">
-          <div className="flex items-center justify-between mb-1.5">
-            <span className="text-[10px] font-bold text-stone-400 uppercase tracking-widest">
-              Total de Posts
-            </span>
-            <BookOpen size={16} className="text-primary/40" />
-          </div>
-          <div className="text-2xl font-serif font-bold text-primary">
-            {blogPosts.filter((p: any) => p.type !== "library").length}
-          </div>
-        </div>
-
-        <div className="bg-white/80 p-5 rounded-2xl border border-stone-200/80 shadow-2xs">
-          <div className="flex items-center justify-between mb-1.5">
-            <span className="text-[10px] font-bold text-stone-400 uppercase tracking-widest">
-              Frases & Poesias
-            </span>
-            <Quote size={16} className="text-amber-500" />
-          </div>
-          <div className="text-2xl font-serif font-bold text-stone-800">
-            {blogPosts.filter((p: any) => p.type !== "library" && kindOf(p) === "quote").length}
-          </div>
-        </div>
-
-        <div className="bg-white/80 p-5 rounded-2xl border border-stone-200/80 shadow-2xs">
-          <div className="flex items-center justify-between mb-1.5">
-            <span className="text-[10px] font-bold text-stone-400 uppercase tracking-widest">
-              Vídeos YouTube
-            </span>
-            <Video size={16} className="text-red-500" />
-          </div>
-          <div className="text-2xl font-serif font-bold text-stone-800">
-            {blogPosts.filter((p: any) => p.type !== "library" && kindOf(p) === "video").length}
-          </div>
-        </div>
-
-        <div className="bg-white/80 p-5 rounded-2xl border border-stone-200/80 shadow-2xs">
-          <div className="flex items-center justify-between mb-1.5">
-            <span className="text-[10px] font-bold text-stone-400 uppercase tracking-widest">
-              PDFs do Acervo
-            </span>
-            <FileText size={16} className="text-emerald-500" />
-          </div>
-          <div className="text-2xl font-serif font-bold text-stone-800">
-            {blogPosts.filter((p: any) => p.type === "library").length}
-          </div>
-        </div>
-      </div>
-
       <DataTable
         data={blogPosts}
         columns={columns}
@@ -244,6 +190,7 @@ export default function BlogManager() {
               onClick={() => handleEdit(row)}
               className="p-2 text-stone-400 hover:text-gold hover:bg-gold/5 rounded-xl transition-all cursor-pointer"
               title="Editar"
+              aria-label={`Editar ${row.title}`}
             >
               <Edit size={18} />
             </button>
@@ -252,6 +199,7 @@ export default function BlogManager() {
               disabled={isPending}
               className="p-2 text-stone-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all cursor-pointer"
               title="Excluir"
+              aria-label={`Excluir ${row.title}`}
             >
               <Trash2 size={18} />
             </button>
@@ -259,26 +207,29 @@ export default function BlogManager() {
         )}
       />
 
-      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)}>
-        <ModalContent className="max-w-3xl">
+      <DiaryLayoutPanel />
+
+      <Modal
+        isOpen={isModalOpen}
+        onClose={closeForm}
+        ariaLabel={editingPost ? "Editar postagem" : "Nova postagem"}
+      >
+        <ModalContent size="lg">
           <ModalHeader>
-            <div className="flex flex-col">
-              <h2 className="font-serif text-2xl font-bold text-stone-800">
-                {editingPost ? "Editar bloco do diário" : "Novo bloco do diário"}
-              </h2>
-              <p className="text-[10px] text-stone-400 uppercase tracking-widest font-bold">
-                Diário Visual Reflexões e Movimentos
-              </p>
-            </div>
+            <h2 className="font-serif text-2xl font-bold text-stone-800">
+              {editingPost ? "Editar postagem" : "Nova postagem"}
+            </h2>
           </ModalHeader>
           <ModalBody>
             <BlogPostForm
               post={editingPost}
+              onDirty={markDirty}
               onSuccess={() => {
+                dirty.current = false;
                 setIsModalOpen(false);
                 refetch();
               }}
-              onCancel={() => setIsModalOpen(false)}
+              onCancel={closeForm}
             />
           </ModalBody>
         </ModalContent>

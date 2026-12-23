@@ -24,7 +24,9 @@ async function publishedEntries(table: "courses" | "posts"): Promise<Entry[]> {
         : supabase
             .from("posts")
             .select("id, slug, updated_at")
-            .eq("is_published", true);
+            .eq("is_published", true)
+            // Os PDFs da biblioteca não têm página no blog.
+            .neq("type", "library");
     const { data, error } = await query.abortSignal(AbortSignal.timeout(1500));
     return error ? [] : (data ?? []);
   } catch {

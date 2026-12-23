@@ -23,6 +23,7 @@ export function sanitizeEditorialHtml(html: string | null | undefined): string {
       "h6",
       "blockquote",
       "span",
+      "font",
       "div",
       "img",
       "figure",
@@ -40,6 +41,12 @@ export function sanitizeEditorialHtml(html: string | null | undefined): string {
     allowedAttributes: {
       a: ["href", "title", "target", "rel"],
       img: ["src", "alt", "title", "width", "height"],
+      // Cor e tamanho escolhidos no editor do blog; nunca CSS livre.
+      font: ["color", "size"],
+      p: ["align"],
+      div: ["align"],
+      h2: ["align"],
+      h3: ["align"],
       "*": ["class"],
     },
     allowedSchemes: ["http", "https", "mailto", "tel"],

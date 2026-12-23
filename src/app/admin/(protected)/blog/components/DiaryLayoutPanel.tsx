@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, Check, Palette, Rows3, Save } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check, Palette, Save } from "lucide-react";
 
 import ImageUpload from "@/components/admin/ImageUpload";
 import Button from "@/components/ui/Button";
@@ -11,28 +11,18 @@ import { saveDiarySettingsAction } from "@/app/actions/blog";
 import {
   DEFAULT_DIARY_SETTINGS,
   DIARY_BACKGROUNDS,
-  DIARY_KIND_LABELS,
   DIARY_SETTINGS_KEY,
-  DIARY_SIZE_LABELS,
   LEGACY_THEME_KEY,
-  moveItem,
-  orderDiaryBlocks,
   parseDiarySettings,
-  toDiaryBlock,
   type DiarySettings,
 } from "@/features/blog/diary-blocks";
 
-/**
- * Painel do diário visual: fundo da página pública e ordem dos blocos.
- * A ordem é salva como lista de IDs; blocos novos entram no topo até
- * serem reordenados.
- */
-export function DiaryLayoutPanel({ posts }: { posts: any[] }) {
+/** Fundo da página pública do blog. */
+export function DiaryLayoutPanel() {
   const { addToast } = useToast();
   const [settings, setSettings] = useState<DiarySettings>(
     DEFAULT_DIARY_SETTINGS,
   );
-  const [orderIds, setOrderIds] = useState<string[] | null>(null);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
 
@@ -61,23 +51,6 @@ export function DiaryLayoutPanel({ posts }: { posts: any[] }) {
     };
   }, []);
 
-  const blocks = useMemo(
-    () =>
-      posts
-        .filter((post) => post?.type !== "library")
-        .map((post) => toDiaryBlock(post)),
-    [posts],
-  );
-  const ordered = useMemo(() => {
-    const base = orderDiaryBlocks(blocks, orderIds ?? settings.order);
-    return base;
-  }, [blocks, orderIds, settings.order]);
-
-  const move = (from: number, to: number) => {
-    setOrderIds(moveItem(ordered, from, to).map((block) => block.id));
-    setDirty(true);
-  };
-
   const update = (patch: Partial<DiarySettings>) => {
     setSettings((prev) => ({ ...prev, ...patch }));
     setDirty(true);
@@ -89,11 +62,10 @@ export function DiaryLayoutPanel({ posts }: { posts: any[] }) {
       const res = await saveDiarySettingsAction({
         background: settings.background,
         backgroundImageUrl: settings.backgroundImageUrl,
-        order: ordered.map((block) => block.id),
       });
       if (!res.success) throw new Error(res.error);
       setDirty(false);
-      addToast("Diário atualizado: fundo e ordem salvos.", "success");
+      addToast("Fundo do blog atualizado.", "success");
     } catch (error: any) {
       addToast("Não foi possível salvar: " + error.message, "error");
     } finally {
@@ -112,11 +84,10 @@ export function DiaryLayoutPanel({ posts }: { posts: any[] }) {
             id="diary-layout-title"
             className="font-serif text-xl font-bold text-stone-800"
           >
-            Montagem do diário visual
+            Aparência do blog
           </h2>
           <p className="text-sm text-stone-600">
-            Escolha o fundo da página e a ordem em que os blocos aparecem em
-            /blog.
+            Escolha o fundo que aparece em volta das postagens.
           </p>
         </div>
         <Button
@@ -126,7 +97,7 @@ export function DiaryLayoutPanel({ posts }: { posts: any[] }) {
           size="sm"
         >
           <Save size={16} className="mr-1.5" aria-hidden="true" />
-          Salvar fundo e ordem
+          Salvar fundo
         </Button>
       </div>
 
@@ -199,65 +170,12 @@ export function DiaryLayoutPanel({ posts }: { posts: any[] }) {
       </fieldset>
 
       <div>
-        <h3 className="mb-3 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-stone-600">
-          <Rows3 size={13} aria-hidden="true" /> Ordem dos blocos
-        </h3>
-        {ordered.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-stone-300 p-6 text-center text-sm text-stone-600">
-            Ainda não há blocos no diário. Use “Novo bloco” para começar.
-          </p>
-        ) : (
-          <ol
-            className="space-y-2"
-            aria-label="Blocos do diário na ordem de exibição"
-          >
-            {ordered.map((block, index) => (
-              <li
-                key={block.id}
-                className="flex items-center gap-3 rounded-2xl border border-stone-200 bg-stone-50/60 p-2.5"
-              >
-                <span className="w-7 shrink-0 text-center font-mono text-xs text-stone-500">
-                  {index + 1}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-stone-800">
-                    {block.title || block.content.slice(0, 60) || "Sem título"}
-                  </p>
-                  <p className="text-xs text-stone-600">
-                    {DIARY_KIND_LABELS[block.kind]} ·{" "}
-                    {DIARY_SIZE_LABELS[block.size]}
-                  </p>
-                </div>
-                <div className="flex shrink-0 gap-1">
-                  <button
-                    type="button"
-                    onClick={() => move(index, index - 1)}
-                    disabled={index === 0}
-                    aria-label={`Subir “${block.title || "bloco"}”`}
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-700 hover:border-primary hover:text-primary disabled:opacity-40"
-                  >
-                    <ArrowUp size={16} aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => move(index, index + 1)}
-                    disabled={index === ordered.length - 1}
-                    aria-label={`Descer “${block.title || "bloco"}”`}
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-700 hover:border-primary hover:text-primary disabled:opacity-40"
-                  >
-                    <ArrowDown size={16} aria-hidden="true" />
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ol>
-        )}
         {dirty && (
           <p
             className="mt-3 text-xs font-semibold text-amber-800"
             role="status"
           >
-            Há mudanças não salvas no fundo ou na ordem.
+            O fundo escolhido ainda não foi salvo.
           </p>
         )}
       </div>

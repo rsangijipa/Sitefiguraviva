@@ -22,7 +22,7 @@ export const DIARY_KINDS = [
 export type DiaryKind = (typeof DIARY_KINDS)[number];
 
 export const DIARY_KIND_LABELS: Record<DiaryKind, string> = {
-  article: "Texto longo (abre página própria)",
+  article: "Postagem",
   photo: "Fotografia",
   text: "Texto curto",
   quote: "Frase solta",
@@ -172,6 +172,7 @@ export function parseDiarySettings(
 
 export type DiaryBlock = {
   id: string;
+  slug: string | null;
   kind: DiaryKind;
   size: DiarySize;
   tone: DiaryTone;
@@ -238,6 +239,7 @@ export function toDiaryBlock(post: Record<string, unknown>): DiaryBlock {
 
   return {
     id: String(post.id ?? ""),
+    slug: text(post.slug),
     kind,
     size,
     tone,
@@ -259,59 +261,4 @@ export function toDiaryBlock(post: Record<string, unknown>): DiaryBlock {
       ? post.tags.filter((tag): tag is string => typeof tag === "string")
       : [],
   };
-}
-
-/**
- * Ordena os blocos conforme `order`. Publicações novas (fora da lista)
- * aparecem primeiro, das mais recentes para as mais antigas, como num diário.
- */
-export function orderDiaryBlocks<
-  T extends { id: string; date?: string | null },
->(blocks: readonly T[], order: readonly string[]): T[] {
-  const position = new Map(order.map((id, index) => [id, index]));
-  const fresh = blocks
-    .filter((block) => !position.has(block.id))
-    .sort((a, b) => String(b.date ?? "").localeCompare(String(a.date ?? "")));
-  const placed = blocks
-    .filter((block) => position.has(block.id))
-    .sort((a, b) => (position.get(a.id) ?? 0) - (position.get(b.id) ?? 0));
-  return [...fresh, ...placed];
-}
-
-/** Move um item da posição `from` para `to`, sem mutar a lista original. */
-export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
-  if (
-    from < 0 ||
-    from >= list.length ||
-    to < 0 ||
-    to >= list.length ||
-    from === to
-  ) {
-    return [...list];
-  }
-  const next = [...list];
-  const [item] = next.splice(from, 1);
-  next.splice(to, 0, item);
-  return next;
-}
-
-/**
- * Classes de grade do bloco. A grade tem 1 coluna no celular, 2 no tablet e
- * 6 no desktop; com `grid-flow-dense` os blocos menores preenchem os vãos.
- */
-export function diaryBlockSpan(
-  block: Pick<DiaryBlock, "size" | "kind">,
-): string {
-  const tall =
-    block.kind === "photo" && block.size === "large" ? " lg:row-span-2" : "";
-  switch (block.size) {
-    case "small":
-      return "sm:col-span-1 lg:col-span-2" + tall;
-    case "large":
-      return "sm:col-span-2 lg:col-span-4" + tall;
-    case "full":
-      return "sm:col-span-2 lg:col-span-6";
-    default:
-      return "sm:col-span-1 lg:col-span-3" + tall;
-  }
 }
