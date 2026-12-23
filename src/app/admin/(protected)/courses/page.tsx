@@ -8,7 +8,6 @@ import {
   Edit,
   Calendar,
   Search,
-  Pencil,
   Copy,
   History,
 } from "lucide-react";
@@ -145,7 +144,6 @@ export default function CoursesPage() {
     >
       {/* Filters */}
       {!loading && <CourseOfferAlerts courses={courses} />}
-      <MediatorsRegistry />
       <div className="flex gap-4 items-center bg-white p-2 pl-4 rounded-xl border border-stone-100 w-full md:w-fit">
         <Search size={18} className="text-stone-400" />
         <input
@@ -158,30 +156,22 @@ export default function CoursesPage() {
 
       {/* List */}
       {loading ? (
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {[1, 2, 3].map((i) => (
             <div
               key={i}
-              className="h-64 bg-stone-100 rounded-3xl animate-pulse"
+              className="h-44 bg-stone-100 rounded-xl animate-pulse"
             />
           ))}
         </div>
+      ) : currentCourses.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-stone-300 bg-white p-6 text-center text-sm text-stone-600">
+          {searchTerm
+            ? "Nenhum curso encontrado nesta busca."
+            : "Nenhum curso em andamento. Use “Novo Curso” para criar."}
+        </p>
       ) : (
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {/* Create Card */}
-          <motion.div
-            layout
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            onClick={handleOpenCreate}
-            className="min-h-[250px] border-2 border-dashed border-stone-200 hover:border-primary/40 rounded-[2rem] flex flex-col items-center justify-center gap-4 cursor-pointer text-stone-400 hover:text-primary hover:bg-stone-50 transition-all group"
-          >
-            <div className="w-16 h-16 rounded-full bg-stone-100 group-hover:bg-white flex items-center justify-center transition-colors">
-              <Plus size={32} />
-            </div>
-            <span className="font-bold text-sm">Criar Novo Curso</span>
-          </motion.div>
-
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {/* Course Cards */}
           {currentCourses.map((course) => (
             <motion.div
@@ -189,37 +179,30 @@ export default function CoursesPage() {
               layout
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="group relative bg-white rounded-[2rem] border border-stone-100 hover:border-gold/50 hover:shadow-xl hover:shadow-gold/5 transition-all overflow-hidden h-full flex flex-col"
+              className="group relative bg-white rounded-xl border border-stone-200 hover:border-gold/50 hover:shadow-md transition-all overflow-hidden h-full flex flex-col"
             >
               {/* Status Badge */}
               <div
-                className={`absolute top-4 left-4 z-10 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest backdrop-blur-md ${
-                  course.status === "open"
-                    ? "bg-green-500/10 text-green-700"
-                    : course.status === "draft"
-                      ? "bg-stone-500/10 text-stone-600"
-                      : "bg-red-500/10 text-red-700"
+                className={`absolute top-2 left-2 z-10 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide backdrop-blur-md ${
+                  !course.isPublished
+                    ? "bg-stone-100 text-stone-700"
+                    : course.status === "open"
+                      ? "bg-green-100 text-green-900"
+                      : "bg-amber-100 text-amber-900"
                 }`}
               >
-                {course.status === "open"
-                  ? "Publicado"
-                  : course.status === "draft"
-                    ? "Rascunho"
-                    : course.status}
+                {course.status === "archived"
+                  ? "Arquivado"
+                  : !course.isPublished
+                    ? "Fora do site"
+                    : course.status === "open"
+                      ? "Inscrições abertas"
+                      : "No site, inscrições fechadas"}
               </div>
 
-              {/* Quick Edit Button */}
-              <button
-                onClick={(e) => handleOpenEdit(e, course)}
-                className="absolute top-4 right-4 z-10 p-2 rounded-full bg-white/90 backdrop-blur-sm text-stone-600 hover:bg-primary hover:text-white transition-colors shadow-lg opacity-0 group-hover:opacity-100"
-                title="Abrir Construtor de Curso"
-              >
-                <Pencil size={16} />
-              </button>
-
-              {/* Aspect Ratio Image */}
+              {/* Capa */}
               <div
-                className="aspect-video bg-stone-100 relative overflow-hidden cursor-pointer"
+                className="h-24 bg-stone-100 relative overflow-hidden cursor-pointer"
                 onClick={() => handleCardClick(course)}
               >
                 {course.coverImage || course.thumbnail ? (
@@ -230,24 +213,24 @@ export default function CoursesPage() {
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-stone-300">
-                    <Calendar size={32} />
+                    <Calendar size={22} />
                   </div>
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-60" />
               </div>
 
-              <div className="p-6 flex-1 flex flex-col">
+              <div className="p-3 flex-1 flex flex-col">
                 <h3
-                  className="font-serif text-xl text-stone-800 mb-2 line-clamp-2 group-hover:text-primary transition-colors cursor-pointer"
+                  className="font-serif text-base leading-snug text-stone-800 mb-1 line-clamp-2 group-hover:text-primary transition-colors cursor-pointer"
                   onClick={(e) => handleOpenEdit(e, course)}
                 >
                   {course.title}
                 </h3>
-                <p className="text-sm text-stone-500 line-clamp-2 mb-4 flex-1">
+                <p className="text-xs text-stone-600 line-clamp-1 mb-2 flex-1">
                   {course.subtitle || course.description || "Sem descrição."}
                 </p>
 
-                <div className="flex items-center justify-between text-xs font-medium text-stone-400 border-t border-stone-50 pt-4 mt-auto">
+                <div className="flex items-center justify-between text-xs font-medium text-stone-500 border-t border-stone-100 pt-2 mt-auto">
                   <span>
                     {course.duration ||
                       (course.createdAt
@@ -260,7 +243,7 @@ export default function CoursesPage() {
                             ).toLocaleDateString()
                         : "Sem data")}
                   </span>
-                  <div className="flex gap-2">
+                  <div className="flex gap-1">
                     <button
                       type="button"
                       onClick={(e) => handleDuplicate(e, course)}
@@ -275,6 +258,7 @@ export default function CoursesPage() {
                       onClick={(e) => handleDelete(e, course.id)}
                       className="p-2 hover:bg-red-50 hover:text-red-500 rounded-lg transition-colors z-20"
                       title="Excluir"
+                      aria-label={`Excluir ${course.title}`}
                     >
                       <Trash2 size={16} />
                     </button>
@@ -282,6 +266,7 @@ export default function CoursesPage() {
                       onClick={(e) => handleOpenEdit(e, course)}
                       className="p-2 bg-stone-50 text-stone-600 rounded-lg hover:bg-primary hover:text-white transition-colors"
                       title="Editar"
+                      aria-label={`Editar ${course.title}`}
                     >
                       <Edit size={16} />
                     </button>
@@ -366,6 +351,8 @@ export default function CoursesPage() {
           </ul>
         </section>
       )}
+
+      <MediatorsRegistry />
     </AdminPageShell>
   );
 }

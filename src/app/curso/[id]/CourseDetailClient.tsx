@@ -17,6 +17,9 @@ import { getImageSrc } from "@/lib/imageUtils";
 import CourseAgendaSummary from "@/components/courses/CourseAgendaSummary";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { EAD_ENABLED } from "@/config/ead";
+import { whatsAppUrl } from "@/lib/whatsapp";
+import { formatDurationLabel } from "@/features/courses/domain/duration-label";
 import MediatorDialog from "@/components/MediatorDialog";
 import { usePublicContact } from "@/features/public-site/components/PublicContactProvider";
 
@@ -100,8 +103,8 @@ export default function CourseDetailClient({ course }: { course: any }) {
                 {course.isPast
                   ? "Turma realizada"
                   : course.enrollmentOpen
-                    ? "Matrículas Abertas"
-                    : "Inscrições encerradas"}
+                    ? "Inscrições abertas"
+                    : "Inscrições fechadas"}
               </span>
 
               <div>
@@ -195,14 +198,14 @@ export default function CourseDetailClient({ course }: { course: any }) {
                       </dd>
                     </div>
                   )}
-                  {course.durationLabel &&
+                  {formatDurationLabel(course.durationLabel) &&
                     course.durationLabel !== course.date && (
                       <div>
                         <dt className="flex items-center gap-2 text-sm font-semibold text-primary">
                           <Clock size={17} className="text-gold" /> Duração
                         </dt>
                         <dd className="mt-1 text-base text-primary/75">
-                          {course.durationLabel}
+                          {formatDurationLabel(course.durationLabel)}
                         </dd>
                       </div>
                     )}
@@ -237,7 +240,8 @@ export default function CourseDetailClient({ course }: { course: any }) {
                 )}
               </div>
 
-              {(course.totalPriceCents != null || course.pixPriceCents > 0) && (
+              {(course.totalPriceCents != null ||
+                (EAD_ENABLED && course.pixPriceCents > 0)) && (
                 <section className="rounded-2xl border border-primary/15 bg-primary/5 p-5">
                   <h2 className="mb-4 text-xs font-bold uppercase tracking-widest text-primary/70">
                     Investimento
@@ -263,7 +267,7 @@ export default function CourseDetailClient({ course }: { course: any }) {
                       com o instituto.
                     </p>
                   )}
-                  {course.pixPriceCents > 0 && (
+                  {EAD_ENABLED && course.pixPriceCents > 0 && (
                     <div className="border-t border-primary/15 pt-3">
                       <p className="text-sm font-semibold text-primary">
                         Pix na inscrição:{" "}
@@ -281,7 +285,23 @@ export default function CourseDetailClient({ course }: { course: any }) {
                 </section>
               )}
               <CourseAgendaSummary value={course.details?.agenda} />
-              {course.enrollmentOpen ? (
+              {course.enrollmentOpen && !EAD_ENABLED ? (
+                <a
+                  href={
+                    course.details?.enrollmentUrl ||
+                    `/inscricao/${encodeURIComponent(course.id)}`
+                  }
+                  {...(course.details?.enrollmentUrl
+                    ? { target: "_blank", rel: "noopener noreferrer" }
+                    : {})}
+                  className="w-full md:w-auto min-h-14 px-8 py-4 bg-primary text-white rounded-xl font-bold uppercase tracking-[0.12em] text-sm hover:bg-primary-dark transition-colors flex items-center justify-center gap-3"
+                >
+                  Fazer inscrição
+                  {course.details?.enrollmentUrl && (
+                    <ExternalLink size={16} aria-hidden="true" />
+                  )}
+                </a>
+              ) : course.enrollmentOpen ? (
                 <button
                   onClick={() =>
                     router.push(`/inscricao/${encodeURIComponent(course.id)}`)
@@ -295,8 +315,37 @@ export default function CourseDetailClient({ course }: { course: any }) {
                   role="status"
                   className="rounded-xl border border-primary/15 bg-white p-4 text-sm leading-relaxed text-primary/75"
                 >
-                  Novas inscrições estão encerradas. Alunos matriculados podem
-                  acompanhar sua inscrição e acessar o portal. <a href={`/auth?next=${encodeURIComponent(`/inscricao/${course.id}`)}&courseId=${encodeURIComponent(course.id)}`} className="inline-flex min-h-11 items-center font-bold text-primary underline">Entrar para acompanhar</a>
+                  {EAD_ENABLED ? (
+                    <>
+                      Novas inscrições estão encerradas. Alunos matriculados
+                      podem acompanhar sua inscrição e acessar o portal.{" "}
+                      <a
+                        href={`/auth?next=${encodeURIComponent(`/inscricao/${course.id}`)}&courseId=${encodeURIComponent(course.id)}`}
+                        className="inline-flex min-h-11 items-center font-bold text-primary underline"
+                      >
+                        Entrar para acompanhar
+                      </a>
+                    </>
+                  ) : (
+                    <>
+                      {course.isPast
+                        ? "Esta turma já aconteceu. Quer saber da próxima? "
+                        : "As inscrições não estão abertas no momento. Quer ser avisado? "}
+                      <a
+                        href={
+                          whatsAppUrl(
+                            config.whatsappNumber,
+                            `Olá! Tenho interesse em "${course.title}" e gostaria de saber sobre as inscrições.`,
+                          ) ?? "/formacoes"
+                        }
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-11 items-center font-bold text-primary underline"
+                      >
+                        Falar no WhatsApp
+                      </a>
+                    </>
+                  )}
                 </p>
               )}
             </motion.div>

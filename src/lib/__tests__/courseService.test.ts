@@ -10,7 +10,7 @@ import { findEnrollmentForCourse } from "@/lib/repositories/enrollmentRepository
 import {
   getAdminCourse,
   listAdminModules,
-  listAdminLessons,
+  listAdminLessonsByCourse,
 } from "@/features/courses/infrastructure/supabaseAdminCourseRepository.server";
 import { findEnrollmentBySupabaseUser } from "@/features/enrollments/infrastructure/supabaseEnrollmentRepository.server";
 import { listProgressBySupabaseUser } from "@/features/progress/infrastructure/supabaseProgressRepository.server";
@@ -36,6 +36,7 @@ jest.mock(
     getAdminCourse: jest.fn(),
     listAdminModules: jest.fn(),
     listAdminLessons: jest.fn(),
+    listAdminLessonsByCourse: jest.fn(),
   }),
 );
 jest.mock(
@@ -157,7 +158,7 @@ describe("getCourseData", () => {
     (listAdminModules as jest.Mock).mockResolvedValue([
       { id: "module-1", title: "Modulo 1", order: 1, isPublished: true },
     ]);
-    (listAdminLessons as jest.Mock).mockResolvedValue([
+    (listAdminLessonsByCourse as jest.Mock).mockResolvedValue([
       {
         id: "lesson-1",
         moduleId: "module-1",

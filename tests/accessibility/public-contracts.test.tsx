@@ -31,7 +31,7 @@ describe("public accessibility contracts", () => {
   it("does not nest a second main landmark in public route clients", () => {
     for (const relativePath of [
       "src/app/public-library/LibraryClient.tsx",
-      "src/app/blog/[id]/BlogDetailClient.tsx",
+      "src/features/blog/ClassicBlogFrame.tsx",
       "src/app/curso/[id]/CourseDetailClient.tsx",
       "src/app/instituto/laura-perls/page.tsx",
     ]) {
@@ -67,7 +67,9 @@ describe("public accessibility contracts", () => {
   });
 
   it("uses native buttons or links for interactive resource cards", () => {
-    const resources = read("src/features/interactive-resources/v2/ResourceCatalog.tsx");
+    const resources = read(
+      "src/features/interactive-resources/v2/ResourceCatalog.tsx",
+    );
     expect(resources).toMatch(/<Link|<button/);
   });
 });

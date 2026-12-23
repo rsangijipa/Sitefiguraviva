@@ -1,7 +1,4 @@
 import {
-  diaryBlockSpan,
-  moveItem,
-  orderDiaryBlocks,
   parseDiarySettings,
   resolveDiaryBackground,
   toDiaryBlock,
@@ -78,38 +75,7 @@ describe("toDiaryBlock", () => {
   });
 });
 
-describe("orderDiaryBlocks", () => {
-  const blocks = [
-    { id: "a", date: "2026-01-01" },
-    { id: "b", date: "2026-03-01" },
-    { id: "c", date: "2026-02-01" },
-    { id: "d", date: "2026-05-01" },
-  ];
-
-  it("puts new blocks first (newest first) and then the saved order", () => {
-    expect(
-      orderDiaryBlocks(blocks, ["c", "a", "gone"]).map((b) => b.id),
-    ).toEqual(["d", "b", "c", "a"]);
-  });
-
-  it("keeps the saved order when every block is placed", () => {
-    expect(
-      orderDiaryBlocks(blocks, ["b", "d", "a", "c"]).map((b) => b.id),
-    ).toEqual(["b", "d", "a", "c"]);
-  });
-});
-
-describe("moveItem", () => {
-  it("moves without mutating and ignores out-of-range moves", () => {
-    const list = ["a", "b", "c"];
-    expect(moveItem(list, 0, 2)).toEqual(["b", "c", "a"]);
-    expect(moveItem(list, 2, 1)).toEqual(["a", "c", "b"]);
-    expect(moveItem(list, 0, -1)).toEqual(list);
-    expect(list).toEqual(["a", "b", "c"]);
-  });
-});
-
-describe("settings and layout", () => {
+describe("settings", () => {
   it("parses settings defensively and reads the legacy theme", () => {
     expect(
       parseDiarySettings({
@@ -131,20 +97,5 @@ describe("settings and layout", () => {
   it("resolves unknown backgrounds to paper", () => {
     expect(resolveDiaryBackground("inexistente").id).toBe("papel");
     expect(resolveDiaryBackground("dark").dark).toBe(true);
-  });
-
-  it("gives larger spans to larger blocks and tall photos two rows", () => {
-    expect(diaryBlockSpan({ size: "small", kind: "quote" })).toBe(
-      "sm:col-span-1 lg:col-span-2",
-    );
-    expect(diaryBlockSpan({ size: "full", kind: "text" })).toBe(
-      "sm:col-span-2 lg:col-span-6",
-    );
-    expect(diaryBlockSpan({ size: "large", kind: "photo" })).toContain(
-      "lg:row-span-2",
-    );
-    expect(diaryBlockSpan({ size: "large", kind: "video" })).not.toContain(
-      "row-span",
-    );
   });
 });

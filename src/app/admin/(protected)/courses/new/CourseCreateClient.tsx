@@ -1,9 +1,14 @@
 "use client";
 
 import { parseAmountCents } from "@/features/courses/domain/course-offer";
+import { EAD_ENABLED } from "@/config/ead";
 import CourseAgendaEditor from "@/components/admin/courses/CourseAgendaEditor";
 import CourseWorkloadInput from "@/components/admin/courses/CourseWorkloadInput";
-import { agendaSummary, courseAgendaSchema, type CourseAgenda } from "@/features/courses/domain/course-agenda";
+import {
+  agendaSummary,
+  courseAgendaSchema,
+  type CourseAgenda,
+} from "@/features/courses/domain/course-agenda";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -99,7 +104,10 @@ export default function CourseCreateClient() {
     try {
       totalPriceCents = parseAmountCents(formData.price);
     } catch (error) {
-      addToast(error instanceof Error ? error.message : "Valor inválido.", "error");
+      addToast(
+        error instanceof Error ? error.message : "Valor inválido.",
+        "error",
+      );
       return;
     }
     if (!totalPriceCents || totalPriceCents <= 0) {
@@ -109,7 +117,13 @@ export default function CourseCreateClient() {
 
     if (formData.agenda) {
       const valid = courseAgendaSchema.safeParse(formData.agenda);
-      if (!valid.success) { addToast(valid.error.issues[0]?.message || "Confira os encontros.", "error"); return; }
+      if (!valid.success) {
+        addToast(
+          valid.error.issues[0]?.message || "Confira os encontros.",
+          "error",
+        );
+        return;
+      }
     }
     setIsCreating(true);
     try {
@@ -131,14 +145,19 @@ export default function CourseCreateClient() {
         image: formData.coverImage || "",
         syllabus: formData.topics,
         mediators: formData.mediators,
-        details: { syllabus: formData.topics, agenda: formData.agenda } as CourseDoc["details"],
+        details: {
+          syllabus: formData.topics,
+          agenda: formData.agenda,
+        } as CourseDoc["details"],
         totalPriceCents,
         installments: formData.installments,
         status: "draft",
         isPublished: false,
         billing: {
           type:
-            formData.billingType === "subscription" ? "subscription" : "one_time",
+            formData.billingType === "subscription"
+              ? "subscription"
+              : "one_time",
         },
       };
 
@@ -199,13 +218,18 @@ export default function CourseCreateClient() {
           onSubmit={handleSubmit}
           className="p-4 sm:p-6 lg:p-8 bg-stone-50/30 space-y-6"
         >
-          <CourseAgendaEditor value={formData.agenda} onChange={agenda => setFormData(prev => ({ ...prev, agenda, date: agendaSummary(agenda) }))} />
+          <CourseAgendaEditor
+            value={formData.agenda}
+            onChange={(agenda) =>
+              setFormData((prev) => ({
+                ...prev,
+                agenda,
+                date: agendaSummary(agenda),
+              }))
+            }
+          />
           <div className="grid gap-4 md:grid-cols-2 mb-6">
-            {[
-
-              ["location", "Local ou plataforma"],
-
-            ].map(([key, label]) => (
+            {[["location", "Local ou plataforma"]].map(([key, label]) => (
               <label key={key} className="text-sm">
                 {label}
                 <input
@@ -218,7 +242,17 @@ export default function CourseCreateClient() {
                 />
               </label>
             ))}
-            <CourseWorkloadInput value={formData.workload === "" ? undefined : Number(formData.workload)} onChange={minutes => setFormData(prev => ({ ...prev, workload: minutes === undefined ? "" : String(minutes) }))} />
+            <CourseWorkloadInput
+              value={
+                formData.workload === "" ? undefined : Number(formData.workload)
+              }
+              onChange={(minutes) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  workload: minutes === undefined ? "" : String(minutes),
+                }))
+              }
+            />
           </div>
 
           <div className="bg-amber-50/80 border border-amber-200 text-amber-900 p-4 rounded-xl flex items-start gap-3 shadow-xs">
@@ -229,8 +263,9 @@ export default function CourseCreateClient() {
             <div className="text-sm">
               <span className="font-bold">Primeira etapa:</span> Preencha os
               dados essenciais e clique em <strong>"Criar e Continuar"</strong>.
-              Em seguida, você poderá cadastrar os módulos, aulas em vídeo,
-              materiais de apoio e avisos.
+              {EAD_ENABLED
+                ? "Em seguida, você poderá cadastrar os módulos, aulas em vídeo, materiais de apoio e avisos."
+                : "Em seguida, defina os valores, publique no site e abra as inscrições."}
             </div>
           </div>
 
@@ -513,7 +548,7 @@ export default function CourseCreateClient() {
                     ))}
                   </div>
 
-                  {(
+                  {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                       <div>
                         <label
@@ -570,7 +605,7 @@ export default function CourseCreateClient() {
                         </div>
                       )}
                     </div>
-                  )}
+                  }
                 </div>
               </FormSection>
 

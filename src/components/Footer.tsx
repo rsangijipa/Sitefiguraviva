@@ -2,7 +2,7 @@
 
 import { PUBLIC_CONTACT_EMAIL } from "@/features/public-site/content/contact";
 import { usePublicContact } from "@/features/public-site/components/PublicContactProvider";
-import { Instagram, Mail, MapPin, Phone, ArrowRight } from "lucide-react";
+import { ArrowRight, Instagram, Mail, MapPin, Phone } from "lucide-react";
 import CookiePreferencesButton from "@/components/system/CookiePreferencesButton";
 import Link from "next/link";
 import { PUBLIC_NAV_ITEMS } from "@/features/public-site/content/navigation";
@@ -118,14 +118,24 @@ export default function Footer() {
                   WhatsApp do Instituto
                 </a>
               )}
-              <a
-                href={mapsHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-8 w-fit items-center gap-2 rounded-md border border-paper/25 px-3 py-1 text-xs font-bold uppercase tracking-wider transition-soft hover:border-paper hover:bg-paper hover:text-primary"
-              >
-                Traçar Rota <ArrowRight size={14} aria-hidden />
-              </a>
+              <div className="flex flex-wrap gap-2">
+                <a
+                  href={mapsHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-8 w-fit items-center gap-2 rounded-md border border-paper/25 px-2 py-1 text-xs font-bold uppercase tracking-wider transition-soft hover:border-paper hover:bg-paper hover:text-primary"
+                >
+                  Traçar Rota <ArrowRight size={14} aria-hidden />
+                </a>
+                <Link
+                  href="/auth?next=/admin"
+                  prefetch={false}
+                  aria-label="Painel administrativo"
+                  className="inline-flex min-h-8 w-fit items-center gap-2 rounded-md border border-paper/25 px-2 py-1 text-xs font-bold uppercase tracking-wider transition-soft hover:border-paper hover:bg-paper hover:text-primary"
+                >
+                  Painel
+                </Link>
+              </div>
             </div>
           </div>
         </div>

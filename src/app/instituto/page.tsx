@@ -6,6 +6,9 @@ import { getPublicPage } from "@/features/public-site/infrastructure/supabasePub
 import { DEFAULT_FOUNDER, DEFAULT_INSTITUTE } from "@/lib/siteSettings";
 import PublicPageHero from "@/features/public-site/components/PublicPageHero";
 import PublicSiteFrame from "@/features/public-site/components/PublicSiteFrame";
+import SpaceAndPartners from "@/features/public-site/components/SpaceAndPartners";
+import { getSiteContent } from "@/features/public-site/infrastructure/siteContent.server";
+import { DEFAULT_PARTNERS } from "@/lib/page-content";
 
 export const metadata: Metadata = {
   title: "O Instituto",
@@ -19,46 +22,36 @@ export const metadata: Metadata = {
 };
 
 async function getInstituteData() {
-  const [institute, founder] = await Promise.all([
+  const [institute, founder, content, partners] = await Promise.all([
     getPublicPage("institute", DEFAULT_INSTITUTE),
     getPublicPage("founder", DEFAULT_FOUNDER),
+    getSiteContent(),
+    getPublicPage("partners", DEFAULT_PARTNERS).catch(() => DEFAULT_PARTNERS),
   ]);
-  return { institute, founder };
+  return { institute, founder, content, partners };
 }
 
 export default async function InstitutePage() {
-  const { institute, founder } = await getInstituteData();
+  const { institute, founder, content, partners } = await getInstituteData();
+  const text = (key: string) => content.texts[`instituto.${key}`];
   const title = institute.title || "Instituto Figura Viva";
   const manifesto =
-    (institute.manifesto_text && !/\.\.\.$/.test(institute.manifesto_text.trim()) ? institute.manifesto_text : DEFAULT_INSTITUTE.manifesto_text) ||
+    (institute.manifesto_text &&
+    !/\.\.\.$/.test(institute.manifesto_text.trim())
+      ? institute.manifesto_text
+      : DEFAULT_INSTITUTE.manifesto_text) ||
     "Aqui, Gestalt-terapia é caminho: estudo, prática e presença para quem deseja cuidar e se formar com densidade.";
 
-  const timeline = [
-    {
-      year: "2022",
-      title: "Fundação do Instituto",
-      text: "Nasce o Figura Viva, a partir de uma prática clínica já consolidada em Rondônia.",
-    },
-    {
-      year: "2023",
-      title: "Primeiras formações abertas",
-      text: "O que era supervisão e grupo de estudo se torna formação estruturada, aberta à região.",
-    },
-    {
-      year: "2024",
-      title: "Expansão do campo de atuação",
-      text: "Novos ciclos, parcerias e turmas ampliam o alcance do trabalho pelo Norte do país.",
-    },
-    {
-      year: "Hoje",
-      title: "Um campo em contato permanente",
-      text: "Clínica, docência e pesquisa seguem se atravessando na prática cotidiana do Instituto.",
-    },
-  ];
+  const timeline = ["2022", "2023", "2024", "Hoje"].map((year, index) => ({
+    year,
+    title: text(`marco${index + 1}Title`),
+    text: text(`marco${index + 1}Text`),
+  }));
 
   return (
     <PublicSiteFrame>
       <PublicPageHero
+        id="instituto"
         eyebrow="Sobre nós"
         title={title}
         description={
@@ -98,14 +91,10 @@ export default async function InstitutePage() {
           </p>
           <div>
             <h2 className="font-serif text-3xl leading-tight text-primary md:text-4xl">
-              Um campo de formação a partir de Rondônia.
+              {text("campoTitle")}
             </h2>
             <p className="mt-6 max-w-2xl text-lg leading-relaxed text-primary/70">
-              Formamos a partir do Norte do país — não como recorte geográfico,
-              mas como lugar de escuta. O território molda o que ensinamos: os
-              modos de viver, cuidar e se relacionar que aqui se apresentam não
-              cabem em modelos importados. Rigor clínico e enraizamento
-              territorial caminham juntos.
+              {text("campoText")}
             </p>
           </div>
         </section>
@@ -116,27 +105,19 @@ export default async function InstitutePage() {
             03 — Fundamentos
           </p>
           <div className="mt-8 grid divide-y divide-primary/10 border-t border-primary/10 md:grid-cols-3 md:divide-x md:divide-y-0">
-            {[
-              {
-                title: "Encontro",
-                text: "Cuidado ético, escuta e relação como fundamentos.",
-              },
-              {
-                title: "Rigor",
-                text: "Formações que aproximam teoria, experiência e prática clínica.",
-              },
-              {
-                title: "Território",
-                text: "Uma presença viva na Amazônia e nos diferentes modos de existir.",
-              },
-            ].map(({ title: panelTitle, text }) => (
-              <div key={panelTitle} className="py-8 md:px-8 md:py-2">
-                <h3 className="font-serif text-2xl text-primary">
-                  {panelTitle}
-                </h3>
-                <p className="mt-3 leading-relaxed text-primary/65">{text}</p>
-              </div>
-            ))}
+            {["encontro", "rigor", "territorio"]
+              .map((key) => ({
+                title: text(`${key}Title`),
+                text: text(`${key}Text`),
+              }))
+              .map(({ title: panelTitle, text }) => (
+                <div key={panelTitle} className="py-8 md:px-8 md:py-2">
+                  <h3 className="font-serif text-2xl text-primary">
+                    {panelTitle}
+                  </h3>
+                  <p className="mt-3 leading-relaxed text-primary/65">{text}</p>
+                </div>
+              ))}
           </div>
         </section>
 
@@ -199,10 +180,18 @@ export default async function InstitutePage() {
           </div>
         </section>
 
+        <SpaceAndPartners
+          title={text("espacoTitle")}
+          description={text("espacoText")}
+          photo={content.images.espaco}
+          address={institute.address}
+          partners={partners.items}
+        />
+
         {/* 06 — CTA */}
         <section className="mt-20 flex flex-col items-center gap-6 py-8 text-center">
           <h2 className="max-w-xl font-serif text-3xl text-primary md:text-4xl">
-            Formação que nasce do encontro.
+            {text("chamada")}
           </h2>
           <Link
             href="/formacoes"

@@ -4,14 +4,16 @@ import {
 } from "../admin-navigation";
 
 describe("admin navigation", () => {
-  it("lists Pessoas in the Pessoas category", () => {
-    const people = ADMIN_NAVIGATION_GROUPS.find(
-      (group) => group.label === "Pessoas",
+  it("reúne inscrições, financeiro e WhatsApp em Gestão", () => {
+    const group = ADMIN_NAVIGATION_GROUPS.find(
+      (item) => item.label === "Gestão",
     );
 
-    expect(
-      people?.items.some((item) => item.path === "/admin/users"),
-    ).toBe(true);
+    expect(group?.items.map((item) => item.path)).toEqual([
+      "/admin/inscricoes",
+      "/admin/financeiro",
+      "/admin/mensagens",
+    ]);
   });
 
   it("keeps a course navigation item active for its nested routes", () => {

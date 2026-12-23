@@ -22,6 +22,7 @@ function revalidateCourse(courseId: string) {
   revalidatePath("/curso/[id]", "page");
   revalidatePath("/inscricao/[courseId]", "page");
   revalidatePath("/portal/courses");
+  revalidatePath("/formacoes");
 }
 
 export async function validateCoursePublishable(courseId: string) {
@@ -44,6 +45,8 @@ const commercialErrors: Record<string, string> = {
     "Publique a oferta antes de abrir as inscrições.",
   "Initial Pix price required":
     "Configure o valor Pix da matrícula ou primeira parcela antes de abrir as inscrições.",
+  "Course price required":
+    "Informe o valor integral do curso antes de abrir as inscrições.",
   "Archived course requires separate restoration":
     "Cursos arquivados exigem restauração antes de publicar.",
   "Course not found": "Curso não encontrado.",

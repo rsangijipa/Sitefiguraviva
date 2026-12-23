@@ -1,7 +1,8 @@
+import { useSiteContent } from "@/features/public-site/content/SiteContentContext";
 import { DEFAULT_HOME, type HomeSettings } from "@/lib/site-content";
 import { DEFAULT_CONFIG, type ConfigSettings } from "@/lib/siteSettings";
-import { ArrowRight, ExternalLink, Sparkles } from "lucide-react";
-import HeroAmbience from "../visual/HeroAmbience";
+import { ArrowRight, Sparkles } from "lucide-react";
+import { TreeWindow } from "./TreeWindow";
 import HeroTree3D from "../visual/HeroTree3D";
 import styles from "./HeroSection.module.css";
 
@@ -12,16 +13,23 @@ export default function HeroSection({
   content?: HomeSettings;
   config?: ConfigSettings;
 }) {
+  const { images } = useSiteContent();
   const whatsappNumber = (config.whatsappNumber || "").replace(/\D/g, "");
   const hasShortTitle =
     content.heroTitle.trim().toLocaleLowerCase("pt-BR") ===
     DEFAULT_HOME.heroAccent.toLocaleLowerCase("pt-BR");
   const heroTitle = hasShortTitle ? DEFAULT_HOME.heroTitle : content.heroTitle;
-  const heroAccent = hasShortTitle ? DEFAULT_HOME.heroAccent : content.heroAccent;
+  const heroAccent = hasShortTitle
+    ? DEFAULT_HOME.heroAccent
+    : content.heroAccent;
 
   return (
     <header className={`fv-bg fv-bg-hero ${styles.hero}`} data-home-hero>
-      <div className={styles.environment} aria-hidden="true"><HeroAmbience /></div>
+      <div
+        className={styles.imageBackdrop}
+        style={{ backgroundImage: `url("${images.home}")` }}
+        aria-hidden="true"
+      />
       <div className={styles.layout}>
         <div className={styles.copy}>
           <h1 className="font-serif font-bold text-primary mb-6 text-balance tracking-tight leading-[1.08] text-[clamp(1.85rem,3.8vw,2.9rem)] max-w-[22ch]">
@@ -86,16 +94,7 @@ export default function HeroSection({
           <div className={styles.treePreview}>
             <HeroTree3D />
           </div>
-          <a
-            href="/ambientes-html/arvore-figura-viva.html"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={styles.expandTree}
-          >
-            expandir experiencia
-            <ExternalLink size={16} aria-hidden="true" />
-            <span className="sr-only"> (abre em outra aba ou janela)</span>
-          </a>
+          <TreeWindow />
         </div>
       </div>
     </header>

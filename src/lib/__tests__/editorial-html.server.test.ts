@@ -17,3 +17,12 @@ it("rejects SVG, data images, iframe, inline CSS and protocol-relative links", (
   expect(html).toContain("Texto");
   expect(sanitizeEditorialHtml(null)).toBe("");
 });
+it("keeps the text color and photo size chosen in the blog editor", () => {
+  const html = sanitizeEditorialHtml(
+    '<p align="center"><font color="#b3261e" size="5" style="position:fixed" onclick="x()">Cor</font></p><figure class="fv-foto fv-foto-media"><img src="https://example.com/a.png" alt="A"></figure>',
+  );
+  expect(html).toContain(
+    '<p align="center"><font color="#b3261e" size="5">Cor</font></p>',
+  );
+  expect(html).toContain('class="fv-foto fv-foto-media"');
+});

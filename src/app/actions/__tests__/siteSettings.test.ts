@@ -5,7 +5,6 @@ jest.mock(
   () => ({
     upsertPublicPage: jest.fn(),
     patchPublicConfig: jest.fn(),
-    getPublicPage: jest.fn(),
   }),
 );
 import { requireAdmin } from "@/lib/auth/server";
@@ -14,7 +13,7 @@ import {
   upsertPublicPage,
   patchPublicConfig,
 } from "@/features/public-site/infrastructure/supabasePublicPagesRepository.server";
-import { updateSiteSettings, updateGoogleSettings } from "../siteSettings";
+import { updateSiteSettings } from "../siteSettings";
 import { DEFAULT_HOME } from "@/lib/site-content";
 beforeEach(() => {
   jest.clearAllMocks();
@@ -80,36 +79,4 @@ it("does not persist retired visual settings", async () => {
   expect(patchPublicConfig.mock.calls[0][0]).not.toHaveProperty(
     "enableParticles",
   );
-});
-
-it("validates Google fields and sends only its namespace to the merge", async () => {
-  expect(
-    await updateGoogleSettings({
-      calendarId: "calendar",
-      driveFolderId: "folder",
-      formsUrl: "https://forms.gle/abc",
-      youtubeId: "@channel",
-      whatsappNumber: "overwrite",
-    }),
-  ).toMatchObject({ success: true });
-  expect(patchPublicConfig).toHaveBeenCalledWith(
-    expect.objectContaining({ calendarId: "calendar" }),
-  );
-  expect(patchPublicConfig.mock.calls[0][0]).not.toHaveProperty(
-    "whatsappNumber",
-  );
-});
-it("rejects unsafe Forms links and unauthorized Google saves", async () => {
-  const values = {
-    calendarId: "",
-    driveFolderId: "",
-    formsUrl: "javascript:alert(1)",
-    youtubeId: "",
-  };
-  expect(await updateGoogleSettings(values)).toMatchObject({ success: false });
-  jest.mocked(requireAdmin).mockRejectedValue(new Error("denied"));
-  expect(await updateGoogleSettings({ ...values, formsUrl: "" })).toMatchObject(
-    { success: false },
-  );
-  expect(patchPublicConfig).not.toHaveBeenCalled();
 });

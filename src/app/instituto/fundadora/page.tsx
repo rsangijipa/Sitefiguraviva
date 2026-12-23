@@ -46,6 +46,7 @@ export default async function FounderPage() {
   return (
     <PublicSiteFrame>
       <PublicPageHero
+        id="fundadora"
         eyebrow="Fundadora"
         title={name}
         description={
@@ -80,7 +81,9 @@ export default async function FounderPage() {
             Uma prática feita de relação.
           </h2>
           <p className="mt-7 whitespace-pre-line text-lg leading-relaxed text-primary/70">
-            {(founder.bio && !/\.\.\.$/.test(founder.bio.trim()) ? founder.bio : DEFAULT_FOUNDER.bio) ||
+            {(founder.bio && !/\.\.\.$/.test(founder.bio.trim())
+              ? founder.bio
+              : DEFAULT_FOUNDER.bio) ||
               `${name} construiu sua trajetória a partir da escuta, da prática clínica e do compromisso com uma formação que reconhece a complexidade de cada encontro.`}
           </p>
         </article>
@@ -117,19 +120,21 @@ export default async function FounderPage() {
                 Currículo
               </p>
               <p className="mt-3 max-w-xl leading-relaxed text-primary/70">
-                Conheça a formação e a atuação que sustentam o trabalho no Instituto.
+                Conheça a formação e a atuação que sustentam o trabalho no
+                Instituto.
               </p>
             </div>
-            {founder.link && /^https:\/\/lattes\.cnpq\.br\/\d+/.test(founder.link) && (
-              <a
-                href={founder.link}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-11 shrink-0 items-center gap-2 font-bold uppercase tracking-widest text-primary hover:text-gold"
-              >
-                Ver currículo Lattes <ArrowRight size={15} />
-              </a>
-            )}
+            {founder.link &&
+              /^https:\/\/lattes\.cnpq\.br\/\d+/.test(founder.link) && (
+                <a
+                  href={founder.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-11 shrink-0 items-center gap-2 font-bold uppercase tracking-widest text-primary hover:text-gold"
+                >
+                  Ver currículo Lattes <ArrowRight size={15} />
+                </a>
+              )}
           </div>
           <Link
             href="/instituto"

@@ -1,8 +1,16 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { protectedContentSecurityPolicy } from "@/lib/security-policy";
+import { EAD_ENABLED, hiddenEadRedirect } from "@/config/ead";
 
 export async function middleware(request: NextRequest) {
   const { pathname, search, searchParams } = request.nextUrl;
+
+  // 0. Enquanto o portal EAD está oculto, suas rotas levam ao site ou ao painel.
+  if (!EAD_ENABLED) {
+    const destination = hiddenEadRedirect(pathname, searchParams);
+    if (destination)
+      return NextResponse.redirect(new URL(destination, request.url));
+  }
 
   // 1. Redirect Legacy Routes to /auth
   if (pathname.startsWith("/login") || pathname.startsWith("/auth/login")) {
@@ -21,8 +29,12 @@ export async function middleware(request: NextRequest) {
   // 2. Anti Open-Redirect Guardrail for 'next' param
   if (searchParams.has("next")) {
     const next = searchParams.get("next");
-    // Validate: Must start with "/" and NOT start with "//" (protocol relative)
-    if (next && (!next.startsWith("/") || next.startsWith("//"))) {
+    // Validate: Must start with "/", NOT start with "//" (protocol relative)
+    // and never contain "\" (browsers normalize /\ and \ to //, enabling redirects)
+    if (
+      next &&
+      (!next.startsWith("/") || next.startsWith("//") || next.includes("\\"))
+    ) {
       const url = request.nextUrl.clone();
       url.searchParams.delete("next"); // Remove unsafe redirect
       return NextResponse.redirect(url);

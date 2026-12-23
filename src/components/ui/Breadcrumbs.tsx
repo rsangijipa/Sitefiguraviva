@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { EAD_ENABLED } from "@/config/ead";
 import { usePathname } from "next/navigation";
 import { ChevronRight, Home } from "lucide-react";
 import React from "react";
@@ -17,7 +18,20 @@ const routeLabels: Record<string, string> = {
   settings: "Configurações",
   support: "Suporte",
   admin: "Admin",
-  users: "Usuários e permissões",
+  users: EAD_ENABLED ? "Usuários e permissões" : "Contas de acesso",
+  inscricoes: "Inscrições",
+  financeiro: "Financeiro",
+  mensagens: "WhatsApp",
+  approvals: "Aprovações",
+  blog: "Diário Visual",
+  events: "Eventos ao vivo",
+  google: "Google",
+  logs: "Histórico",
+  utilities: "Utilidades",
+  recursos: "Recursos",
+  analytics: "Análises",
+  gamification: "Gamificação",
+  "public-docs": "Documentos",
   enrollments: "Alunos e matrículas",
   applications: "Interessados e inscrições",
   assessments: "Avaliações",
@@ -57,7 +71,11 @@ export default function Breadcrumbs({
       }
     }
 
-    return { href: href === "/portal/course" ? "/portal/courses" : href, label, isLast };
+    return {
+      href: href === "/portal/course" ? "/portal/courses" : href,
+      label,
+      isLast,
+    };
   });
 
   return (
@@ -67,7 +85,11 @@ export default function Breadcrumbs({
     >
       <Link
         href={pathname.startsWith("/admin") ? "/admin" : "/portal"}
-        aria-label={pathname.startsWith("/admin") ? "Visão geral do painel" : "Início do portal"}
+        aria-label={
+          pathname.startsWith("/admin")
+            ? "Visão geral do painel"
+            : "Início do portal"
+        }
         className="inline-flex min-h-11 min-w-11 justify-center rounded-xl border border-stone-200 bg-white px-3 text-stone-600 hover:bg-stone-50 transition-colors items-center"
       >
         <Home size={14} className="mr-1" />

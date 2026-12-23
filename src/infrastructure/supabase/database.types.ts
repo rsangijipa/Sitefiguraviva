@@ -27,6 +27,65 @@ export type EnrollmentStatus =
 export type PaymentStatus = "paid" | "pending" | "failed";
 export type ProgressStatus = "completed" | "in_progress";
 
+export type CourseSignupRow = {
+  id: string;
+  course_id: string | null;
+  course_title: string;
+  full_name: string;
+  phone: string;
+  email: string | null;
+  profession: string | null;
+  city: string | null;
+  message: string | null;
+  answers?: { label: string; value: string }[];
+  status: "nova" | "em_contato" | "confirmada" | "cancelada";
+  admin_notes: string | null;
+  source: "site" | "manual";
+  lgpd_consent_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+export type FinanceChargeRow = {
+  id: string;
+  signup_id: string | null;
+  payer_name: string;
+  payer_phone: string | null;
+  description: string;
+  installment_number: number;
+  installment_count: number;
+  amount_cents: number;
+  due_date: string;
+  status: "pendente" | "paga" | "cancelada";
+  paid_on: string | null;
+  payment_method: string | null;
+  created_at: string;
+  updated_at: string;
+};
+export type FinanceExpenseRow = {
+  id: string;
+  description: string;
+  category: string;
+  amount_cents: number;
+  spent_on: string;
+  created_at: string;
+};
+export type MessageTemplateRow = {
+  id: string;
+  kind: "boas_vindas" | "vencimento" | "atraso" | "lembrete" | "livre";
+  title: string;
+  body: string;
+  created_at: string;
+  updated_at: string;
+};
+export type MessageLogRow = {
+  id: string;
+  reference_key: string;
+  signup_id: string | null;
+  charge_id: string | null;
+  opened_by: string | null;
+  opened_at: string;
+};
+
 export type PixOrderRow = {
   id: string;
   user_id: string;
@@ -224,6 +283,36 @@ export interface Database {
           course_id: string;
         };
         Update: Partial<Database["public"]["Tables"]["applications"]["Row"]>;
+        Relationships: [];
+      };
+      course_signups: {
+        Row: CourseSignupRow;
+        Insert: Partial<CourseSignupRow>;
+        Update: Partial<CourseSignupRow>;
+        Relationships: [];
+      };
+      finance_charges: {
+        Row: FinanceChargeRow;
+        Insert: Partial<FinanceChargeRow>;
+        Update: Partial<FinanceChargeRow>;
+        Relationships: [];
+      };
+      finance_expenses: {
+        Row: FinanceExpenseRow;
+        Insert: Partial<FinanceExpenseRow>;
+        Update: Partial<FinanceExpenseRow>;
+        Relationships: [];
+      };
+      message_templates: {
+        Row: MessageTemplateRow;
+        Insert: Partial<MessageTemplateRow>;
+        Update: Partial<MessageTemplateRow>;
+        Relationships: [];
+      };
+      message_log: {
+        Row: MessageLogRow;
+        Insert: Partial<MessageLogRow>;
+        Update: Partial<MessageLogRow>;
         Relationships: [];
       };
       pix_orders: {
@@ -1050,6 +1139,60 @@ export interface Database {
           p_module_id: string;
           p_lesson_id: string;
           p_blocks: Json;
+        };
+        Returns: undefined;
+      };
+      submit_course_signup: {
+        Args: {
+          p_course: string;
+          p_name: string;
+          p_phone: string;
+          p_email: string;
+          p_profession: string;
+          p_city: string;
+          p_message: string;
+          p_answers?: { label: string; value: string }[];
+        };
+        Returns: undefined;
+      };
+      create_finance_charges: {
+        Args: {
+          p_actor: string;
+          p_signup: string | null;
+          p_payer: string;
+          p_phone: string | null;
+          p_description: string;
+          p_total_cents: number;
+          p_installments: Json;
+        };
+        Returns: number;
+      };
+      confirm_course_signup: {
+        Args: {
+          p_actor: string;
+          p_signup: string;
+          p_total_cents: number;
+          p_installments: Json;
+        };
+        Returns: number;
+      };
+      set_course_signup_status: {
+        Args: { p_actor: string; p_signup: string; p_status: string };
+        Returns: undefined;
+      };
+      delete_course_signup: {
+        Args: { p_actor: string; p_signup: string };
+        Returns: undefined;
+      };
+      set_finance_charge: {
+        Args: {
+          p_actor: string;
+          p_charge: string;
+          p_command: string;
+          p_paid_on?: string | null;
+          p_method?: string | null;
+          p_amount_cents?: number | null;
+          p_due_date?: string | null;
         };
         Returns: undefined;
       };

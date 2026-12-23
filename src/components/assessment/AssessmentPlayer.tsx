@@ -4,7 +4,7 @@ import { useReducer, useEffect, useRef, useState } from "react";
 import { AssessmentDoc, AssessmentSubmissionDoc } from "@/types/assessment";
 import { QuestionRenderer } from "./QuestionRenderer";
 import { AssessmentNavigation } from "./AssessmentNavigation";
-import { Clock, CheckCircle } from "lucide-react";
+import { Clock, CheckCircle, X } from "lucide-react";
 import { saveDraft, submitAssessment } from "@/app/actions/assessment";
 
 interface AssessmentPlayerProps {
@@ -60,6 +60,7 @@ export const AssessmentPlayer = ({
   const submitting = useRef(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [showGrid, setShowGrid] = useState(false);
   const closed = existingSubmission && existingSubmission.status !== "pending";
   // Initial State Setup
   const [state, dispatch] = useReducer(reducer, {
@@ -115,7 +116,6 @@ export const AssessmentPlayer = ({
 
     const timer = setTimeout(async () => {
       try {
-        console.log("Auto-saving draft...");
         await saveDraft(assessment.id, state.answers);
         if (!cancelled) {
           dispatch({ type: "MARK_SAVED" });
@@ -149,11 +149,13 @@ export const AssessmentPlayer = ({
     });
   };
 
-  const handleFinish = async () => {
+  const handleFinish = async (autoSubmit = false) => {
     if (submitting.current || closed) return;
-    const confirm = window.confirm(
-      "Tem certeza que deseja finalizar a prova? Você não poderá alterar suas respostas depois.",
-    );
+    const confirm =
+      autoSubmit ||
+      window.confirm(
+        "Tem certeza que deseja finalizar a prova? Você não poderá alterar suas respostas depois.",
+      );
     if (confirm) {
       submitting.current = true;
       setIsSubmitting(true);
@@ -175,6 +177,38 @@ export const AssessmentPlayer = ({
       }
     }
   };
+
+  // Countdown do limite de tempo (em minutos); ao expirar, envia automaticamente.
+  const totalSeconds =
+    assessment.timeLimit && assessment.timeLimit > 0 && !closed
+      ? assessment.timeLimit * 60
+      : null;
+  const [secondsLeft, setSecondsLeft] = useState<number | null>(totalSeconds);
+  const [expired, setExpired] = useState(false);
+  const finishRef = useRef(handleFinish);
+  finishRef.current = handleFinish;
+
+  useEffect(() => {
+    if (secondsLeft === null) return;
+    if (secondsLeft <= 0) {
+      setExpired(true);
+      void finishRef.current(true);
+      return;
+    }
+    const timer = setTimeout(
+      () => setSecondsLeft((s) => (s === null ? null : s - 1)),
+      1000,
+    );
+    return () => clearTimeout(timer);
+  }, [secondsLeft]);
+
+  const minutesLeft = secondsLeft !== null ? Math.floor(secondsLeft / 60) : 0;
+  const secondsRemainder = secondsLeft !== null ? secondsLeft % 60 : 0;
+  const timeLabel =
+    secondsLeft !== null
+      ? `${minutesLeft}:${String(secondsRemainder).padStart(2, "0")}`
+      : null;
+  const timeCritical = secondsLeft !== null && secondsLeft <= 60;
 
   if (closed)
     return (
@@ -222,11 +256,19 @@ export const AssessmentPlayer = ({
         </div>
 
         <div className="flex items-center gap-4">
-          {/* Timer Placeholder */}
-          {assessment.timeLimit && (
-            <div className="px-3 py-1.5 bg-stone-100 rounded-lg flex items-center gap-2 text-sm font-bold text-stone-600 font-mono">
+          {/* Countdown do limite de tempo */}
+          {timeLabel && (
+            <div
+              role="timer"
+              aria-label="Tempo restante"
+              className={`px-3 py-1.5 rounded-lg flex items-center gap-2 text-sm font-bold font-mono ${
+                timeCritical
+                  ? "bg-red-50 text-red-700"
+                  : "bg-stone-100 text-stone-600"
+              }`}
+            >
               <Clock size={16} />
-              45:00
+              {timeLabel}
             </div>
           )}
         </div>
@@ -244,7 +286,7 @@ export const AssessmentPlayer = ({
           question={currentQuestion}
           value={state.answers[currentQuestion.id]}
           onChange={handleAnswerChange}
-          readOnly={isSubmitting}
+          readOnly={isSubmitting || expired}
         />
       </main>
 
@@ -254,13 +296,70 @@ export const AssessmentPlayer = ({
         totalQuestions={assessment.questions.length}
         onNext={() => dispatch({ type: "NEXT_QUESTION" })}
         onPrev={() => dispatch({ type: "PREV_QUESTION" })}
-        onReview={() => console.log("Open Grid")}
-        onFinish={handleFinish}
+        onReview={() => setShowGrid(true)}
+        onFinish={() => handleFinish()}
         isSubmitting={isSubmitting}
         canNext={!isLast}
         canPrev={!isFirst}
         isLast={isLast}
       />
+
+      {/* Grade de revisão: pular direto para qualquer questão */}
+      {showGrid && (
+        <div
+          className="fixed inset-0 z-[60] bg-black/40 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navegar entre questões"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowGrid(false);
+          }}
+        >
+          <div className="bg-white rounded-xl p-6 max-w-md w-full max-h-[70vh] overflow-auto shadow-xl">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-serif font-bold text-stone-800 text-lg">
+                Questões
+              </h2>
+              <button
+                onClick={() => setShowGrid(false)}
+                aria-label="Fechar grade de questões"
+                className="p-2 hover:bg-stone-100 rounded-lg transition-colors text-stone-500"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="grid grid-cols-5 gap-2">
+              {assessment.questions.map((question, index) => {
+                const value = state.answers[question.id];
+                const answered =
+                  value !== undefined &&
+                  value !== "" &&
+                  !(Array.isArray(value) && value.length === 0);
+                return (
+                  <button
+                    key={question.id}
+                    onClick={() => {
+                      dispatch({ type: "JUMP_TO_QUESTION", index });
+                      setShowGrid(false);
+                    }}
+                    aria-label={`Ir para questão ${index + 1}${answered ? " (respondida)" : " (sem resposta)"}`}
+                    aria-current={index === state.currentIndex}
+                    className={`h-10 rounded-lg text-sm font-medium border transition-colors ${
+                      index === state.currentIndex
+                        ? "bg-primary text-white border-primary"
+                        : answered
+                          ? "bg-green-50 text-green-700 border-green-200 hover:bg-green-100"
+                          : "bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100"
+                    }`}
+                  >
+                    {index + 1}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

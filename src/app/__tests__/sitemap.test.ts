@@ -1,13 +1,14 @@
-import { resourceCatalog,isPublicResource } from "@/components/resources/resourceCatalog";
+import {
+  resourceCatalog,
+  isPublicResource,
+} from "@/components/resources/resourceCatalog";
 jest.mock("@/infrastructure/supabase/server", () => ({
   createSupabaseAnonServerClient: jest.fn(),
 }));
 import { createSupabaseAnonServerClient } from "@/infrastructure/supabase/server";
 import sitemap from "../sitemap";
 import robots from "../robots";
-const staticCount =
-  13 +
-  resourceCatalog.filter(isPublicResource).length;
+const staticCount = 13 + resourceCatalog.filter(isPublicResource).length;
 const client = jest.mocked(createSupabaseAnonServerClient);
 describe("public discovery", () => {
   beforeEach(() => {

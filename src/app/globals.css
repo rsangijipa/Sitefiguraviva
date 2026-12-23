@@ -1746,6 +1746,7 @@ html[data-cookie-consent="pending"] [data-floating-whatsapp] {
 .fv-art-section { isolation:isolate; }
 .fv-art-site .fv-art-section::after { content:""; position:absolute; z-index:-1; inset:auto -8% -90px auto; width:min(64%,760px); height:300px; background:url('/assets/fv/art/aquarela-confluencia.webp') center/contain no-repeat; opacity:.18; pointer-events:none; }
 .fv-art-site .fv-art-section:nth-of-type(even)::after { left:-8%; right:auto; transform:scaleX(-1); }
+.fv-art-site #blog::after, .fv-art-site #instituto::after { inset:0; width:100%; height:100%; background-size:cover; background-position:center; opacity:.16; }
 .fv-art-site .fv-art-card, .fv-art-portal .fv-art-card, .fv-art-site .fv-card:not(.fv-resource-card) {
   background-image:url('/assets/fv/art/textura-papel.svg'), linear-gradient(145deg,rgb(var(--color-surface)),rgb(var(--color-areia) / .66));
   border-color:rgb(var(--color-border)); border-radius:18px;

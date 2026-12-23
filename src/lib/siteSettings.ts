@@ -127,7 +127,17 @@ export type {
 // --- Fetchers (Client-Safe) ---
 
 export async function getSiteSettings<T>(
-  key: "founder" | "institute" | "seo" | "team" | "legal" | "config" | "home",
+  key:
+    | "founder"
+    | "institute"
+    | "seo"
+    | "team"
+    | "legal"
+    | "config"
+    | "home"
+    | "texts"
+    | "images"
+    | "partners",
   fallback: T,
   throwOnError = false,
 ): Promise<T> {

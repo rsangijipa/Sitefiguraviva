@@ -7,16 +7,16 @@ import {
   ClipboardCheck,
   ClipboardList,
   FileText,
-  Globe,
+  Inbox,
   LayoutDashboard,
   Library,
+  MessageCircle,
   PenTool,
   Settings,
-  Shield,
-  Trophy,
-  UserPlus,
   Users,
+  Wallet,
 } from "lucide-react";
+import { EAD_ENABLED } from "@/config/ead";
 
 export interface AdminNavigationItem {
   icon: LucideIcon;
@@ -27,13 +27,33 @@ export interface AdminNavigationItem {
 export interface AdminNavigationGroup {
   label:
     | "Visão geral"
-    | "Pessoas"
-    | "Aprendizagem"
+    | "Gestão"
+    | "Cursos e agenda"
+    | "Portal EAD"
     | "Conteúdo"
-    | "Operação"
     | "Sistema";
   items: AdminNavigationItem[];
 }
+
+const EAD_GROUP: AdminNavigationGroup = {
+  label: "Portal EAD",
+  items: [
+    { icon: Check, label: "Aprovações", path: "/admin/approvals" },
+    { icon: FileText, label: "Avaliações", path: "/admin/assessments" },
+    {
+      icon: ClipboardList,
+      label: "Correções",
+      path: "/admin/assessments/submissions",
+    },
+    {
+      icon: ClipboardCheck,
+      label: "Aprovação de recursos",
+      path: "/admin/recursos",
+    },
+    { icon: Calendar, label: "Eventos Ao Vivo", path: "/admin/events" },
+    { icon: Settings, label: "Utilidades", path: "/admin/utilities" },
+  ],
+};
 
 export const ADMIN_NAVIGATION_GROUPS: AdminNavigationGroup[] = [
   {
@@ -41,51 +61,37 @@ export const ADMIN_NAVIGATION_GROUPS: AdminNavigationGroup[] = [
     items: [{ icon: LayoutDashboard, label: "Visão Geral", path: "/admin" }],
   },
   {
-    label: "Pessoas",
+    label: "Gestão",
     items: [
-      { icon: Users, label: "Pessoas", path: "/admin/users" },
+      { icon: Inbox, label: "Inscrições", path: "/admin/inscricoes" },
+      { icon: Wallet, label: "Financeiro", path: "/admin/financeiro" },
+      { icon: MessageCircle, label: "WhatsApp", path: "/admin/mensagens" },
     ],
   },
   {
-    label: "Aprendizagem",
+    label: "Cursos e agenda",
     items: [
       { icon: BookOpen, label: "Cursos", path: "/admin/courses" },
-      { icon: Check, label: "Aprovações", path: "/admin/approvals" },
-      {
-        icon: FileText,
-        label: "Avaliações",
-        path: "/admin/assessments",
-      },
-      {
-        icon: ClipboardList,
-        label: "Correções",
-        path: "/admin/assessments/submissions",
-      },
+      { icon: Calendar, label: "Calendário", path: "/admin/calendar" },
     ],
   },
+  ...(EAD_ENABLED ? [EAD_GROUP] : []),
   {
     label: "Conteúdo",
     items: [
       { icon: PenTool, label: "Diário Visual", path: "/admin/blog" },
-      { icon: ClipboardCheck, label: "Aprovação de recursos", path: "/admin/recursos" },
       { icon: BookOpen, label: "Galeria", path: "/admin/gallery" },
       { icon: FileText, label: "Documentos", path: "/admin/public-docs" },
       { icon: Library, label: "Livros", path: "/admin/books" },
     ],
   },
   {
-    label: "Operação",
-    items: [
-      { icon: Calendar, label: "Calendário", path: "/admin/calendar" },
-      { icon: Calendar, label: "Eventos Ao Vivo", path: "/admin/events" },
-      { icon: Globe, label: "Google Suite", path: "/admin/google" },
-    ],
-  },
-  {
     label: "Sistema",
     items: [
+      ...(EAD_ENABLED
+        ? [{ icon: Users, label: "Contas de acesso", path: "/admin/users" }]
+        : []),
       { icon: Activity, label: "Histórico do sistema", path: "/admin/logs" },
-      { icon: Settings, label: "Utilidades", path: "/admin/utilities" },
       { icon: Settings, label: "Configurações", path: "/admin/settings" },
     ],
   },

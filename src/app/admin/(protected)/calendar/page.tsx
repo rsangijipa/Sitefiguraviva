@@ -1,6 +1,12 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback, useTransition } from "react";
+import {
+  useState,
+  useEffect,
+  useMemo,
+  useCallback,
+  useTransition,
+} from "react";
 import { AdminPageShell } from "@/components/admin/AdminPageShell";
 import { createSupabaseBrowserClient } from "@/infrastructure/supabase/client";
 import { createEvent, deleteEvent } from "@/app/actions/admin/events";
@@ -311,8 +317,8 @@ export default function AdminCalendarPage() {
 
   return (
     <AdminPageShell
-      title="Calendário Acadêmico & Encontros"
-      description="Gerencie encontros de cursos, aulas ao vivo, vivências e atividades institucionais sincronizados diretamente com o Supabase."
+      title="Calendário de encontros"
+      description="Encontros dos cursos, vivências e atividades do instituto."
       actions={
         <div className="flex flex-wrap items-center gap-3">
           <button

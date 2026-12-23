@@ -521,7 +521,7 @@ export async function buildAdminDashboardKPIs(): Promise<
       supabase
         .from("courses")
         .select("id", { count: "exact", head: true })
-        .eq("status", "open")
+        .in("status", ["open", "closed"])
         .eq("is_published", true),
       supabase
         .from("courses")

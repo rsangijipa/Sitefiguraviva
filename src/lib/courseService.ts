@@ -17,6 +17,7 @@ import { readableLesson, readableOutline } from "./course-content.server";
 import {
   getAdminCourse,
   listAdminLessons,
+  listAdminLessonsByCourse,
   listAdminModules,
 } from "@/features/courses/infrastructure/supabaseAdminCourseRepository.server";
 import { findEnrollmentBySupabaseUser } from "@/features/enrollments/infrastructure/supabaseEnrollmentRepository.server";
@@ -87,24 +88,24 @@ export async function getCourseData(
     }
   });
 
-  // 3. Fetch Modules
-  const modules = (await listAdminModules(courseId)).filter(
-    (m) => preview || m.isPublished === true,
-  );
+  // 3. Fetch Modules + All Lessons (single query per table)
+  const [allModules, allLessons] = await Promise.all([
+    listAdminModules(courseId),
+    listAdminLessonsByCourse(courseId),
+  ]);
+  const modules = allModules.filter((m) => preview || m.isPublished === true);
 
-  // 4. Fetch All Lessons (Optimized Parallel)
-  // We create a map of ModuleID -> LessonDocs[]
+  // 4. Group lessons by module, preserving the module-major order
   const lessonsMap = new Map<string, any[]>();
-
-  await Promise.all(
-    modules.map(async (module) => {
-      const lessons = await listAdminLessons(courseId, module.id);
-      lessonsMap.set(
-        module.id,
-        lessons.filter((l) => preview || l.isPublished === true),
-      );
-    }),
-  );
+  for (const courseModule of modules) {
+    lessonsMap.set(
+      courseModule.id,
+      allLessons.filter(
+        (l) =>
+          l.moduleId === courseModule.id && (preview || l.isPublished === true),
+      ),
+    );
+  }
 
   // 5. Map to DTO
   return toCourseFullDTO(
@@ -128,7 +129,8 @@ export async function getLessonContent(
   const courseModule = (await listAdminModules(courseId)).find(
     (m) => m.id === moduleId,
   );
-  if (!courseModule || (!preview && courseModule.isPublished !== true)) return null;
+  if (!courseModule || (!preview && courseModule.isPublished !== true))
+    return null;
   const lesson = (await listAdminLessons(courseId, moduleId)).find(
     (l) => l.id === lessonId,
   );

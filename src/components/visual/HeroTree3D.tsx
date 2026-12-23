@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import styles from "./HeroTree3D.module.css";
 
@@ -24,11 +23,17 @@ export default function HeroTree3D() {
 
           cleanup = mountHeroTree(
             stage,
-            () => { if (!disposed) setReady(true); },
-            () => { if (!disposed) setReady(false); },
+            () => {
+              if (!disposed) setReady(true);
+            },
+            () => {
+              if (!disposed) setReady(false);
+            },
           );
         })
-        .catch(() => { if (!disposed) setReady(false); });
+        .catch(() => {
+          if (!disposed) setReady(false);
+        });
     });
 
     observer.observe(stage);
@@ -41,15 +46,6 @@ export default function HeroTree3D() {
 
   return (
     <div ref={stageRef} className={styles.stage} data-tree-ready={ready}>
-      {!ready && (
-        <Image
-          className={styles.fallback}
-          fill
-          unoptimized
-          src="/assets/fv/hero-tree-poster.webp"
-          alt="Árvore Figura Viva com folhas coloridas"
-        />
-      )}
       <canvas
         className={styles.canvas}
         role="img"

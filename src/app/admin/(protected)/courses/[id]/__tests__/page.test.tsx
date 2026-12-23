@@ -4,6 +4,9 @@ jest.mock(
   "@/features/courses/infrastructure/supabaseAdminCourseRepository.server",
   () => ({ getAdminCourse: (...args: unknown[]) => getAdminCourse(...args) }),
 );
+jest.mock("@/features/operations/server/repository.server", () => ({
+  loadSignupFields: async () => ({}),
+}));
 jest.mock("../CourseEditorClient", () => ({
   __esModule: true,
   default: () => null,

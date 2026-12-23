@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { EAD_ENABLED } from "@/config/ead";
 import { WifiOff, RefreshCw, Home } from "lucide-react";
 import Button from "@/components/ui/Button";
 
@@ -33,13 +34,13 @@ export default function OfflinePage() {
           Tentar Novamente
         </Button>
 
-        <Link href="/portal" className="flex-1">
+        <Link href={EAD_ENABLED ? "/portal" : "/"} className="flex-1">
           <Button
             variant="secondary"
             className="w-full"
             leftIcon={<Home size={18} />}
           >
-            Ir para o Portal
+            {EAD_ENABLED ? "Ir para o Portal" : "Ir para o início"}
           </Button>
         </Link>
       </div>

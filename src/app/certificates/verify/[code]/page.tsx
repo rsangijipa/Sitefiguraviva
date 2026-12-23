@@ -1,4 +1,5 @@
 import { createSupabaseAnonServerClient } from "@/infrastructure/supabase/server";
+import { EAD_ENABLED } from "@/config/ead";
 import { VerificationBadge } from "@/components/certificate/VerificationBadge";
 import Link from "next/link";
 
@@ -80,14 +81,14 @@ export default async function CertificateVerifyPage({ params }: PageProps) {
         {/* Footer Links */}
         <div className="mt-8 text-center text-xs text-stone-400 space-x-4">
           <Link
-            href="/portal/courses"
+            href={EAD_ENABLED ? "/portal/courses" : "/curso"}
             className="hover:text-primary transition-colors"
           >
             Nossos Cursos
           </Link>
           <span>•</span>
           <Link
-            href="/privacy"
+            href="/privacidade"
             className="hover:text-primary transition-colors"
           >
             Privacidade

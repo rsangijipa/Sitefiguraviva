@@ -1,3 +1,5 @@
+import { EAD_ENABLED } from "@/config/ead";
+
 export interface HomeSettings {
   heroTitle: string;
   heroAccent: string;
@@ -40,11 +42,17 @@ export const DEFAULT_HOME: HomeSettings = {
       answer:
         "O público de cada curso é informado na sua proposta. Fale com o instituto para confirmar os pré-requisitos da formação que deseja realizar.",
     },
-    {
-      question: "Como funciona o acesso à plataforma?",
-      answer:
-        "Depois de se cadastrar, acompanhe sua inscrição na Área do Aluno. O acesso ao curso é liberado após a aprovação da matrícula.",
-    },
+    EAD_ENABLED
+      ? {
+          question: "Como funciona o acesso à plataforma?",
+          answer:
+            "Depois de se cadastrar, acompanhe sua inscrição na Área do Aluno. O acesso ao curso é liberado após a aprovação da matrícula.",
+        }
+      : {
+          question: "Como faço minha inscrição?",
+          answer:
+            "Abra a página do curso, toque em Fazer inscrição e preencha seus dados. Não é preciso criar conta. O instituto entra em contato pelo WhatsApp para confirmar a vaga e combinar o pagamento.",
+        },
     {
       question: "Como esclarecer dúvidas sobre a inscrição?",
       answer:

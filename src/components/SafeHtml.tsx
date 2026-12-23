@@ -36,6 +36,7 @@ const SANITIZE_CONFIG = {
     "h6",
     "blockquote",
     "span",
+    "font",
     "div",
     "img",
     "figure",
@@ -59,6 +60,9 @@ const SANITIZE_CONFIG = {
     "target",
     "width",
     "height",
+    "color",
+    "size",
+    "align",
   ],
   ALLOW_DATA_ATTR: false,
 };
