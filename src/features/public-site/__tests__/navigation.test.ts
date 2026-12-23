@@ -9,6 +9,7 @@ describe("public navigation", () => {
       { label: "Fundadora", href: "/instituto/fundadora" },
       { label: "Laura Perls", href: "/instituto/laura-perls" },
       { label: "Formações", href: "/formacoes" },
+      { label: "Supervisão", href: "/supervisao" },
       { label: "Biblioteca", href: "/public-library" },
       { label: "Estante", href: "/estante" },
       { label: "Galeria", href: "/public-gallery" },

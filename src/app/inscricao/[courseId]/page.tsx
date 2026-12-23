@@ -3,6 +3,10 @@ import { ArrowRight } from "lucide-react";
 import CourseAgendaSummary from "@/components/courses/CourseAgendaSummary";
 import { findPixOrder } from "@/lib/pix-order.server";
 import { verifySession } from "@/lib/auth/server";
+import { EAD_ENABLED } from "@/config/ead";
+import { isCoursePast } from "@/features/courses/domain/course-timeline";
+import { formatDurationLabel } from "@/features/courses/domain/duration-label";
+import PublicSignupForm from "./PublicSignupForm";
 import EnrollmentStepper from "./EnrollmentStepper";
 import PageShell from "@/components/ui/PageShell";
 import { getPublishedCourseByField } from "@/features/content/infrastructure/supabaseContentRepository";
@@ -17,17 +21,25 @@ export default async function EnrollmentPage({
   params: Promise<{ courseId: string }>;
 }) {
   const { courseId } = await params;
-  const session = await verifySession();
+  // Sem o EAD a inscrição não usa conta, mesmo que haja alguém conectado.
+  const session = EAD_ENABLED ? await verifySession() : null;
   const uid = session?.isActive ? session.uid : null;
 
   // 1. Fetch Course Data
   const courseData = await getPublishedCourseByField("id", courseId);
   if (!courseData) {
     return (
-      <PageShell variant="auth" className="flex min-h-screen items-center justify-center p-6">
+      <PageShell
+        variant="auth"
+        className="flex min-h-screen items-center justify-center p-6"
+      >
         <div className="w-full max-w-md rounded-[24px] border border-border/80 bg-paper/95 p-8 text-center shadow-xl backdrop-blur-sm">
-          <p className="font-serif text-2xl font-bold text-primary mb-2">Curso não encontrado</p>
-          <p className="text-sm text-text/75 mb-6">O curso solicitado não existe ou não está mais disponível.</p>
+          <p className="font-serif text-2xl font-bold text-primary mb-2">
+            Curso não encontrado
+          </p>
+          <p className="text-sm text-text/75 mb-6">
+            O curso solicitado não existe ou não está mais disponível.
+          </p>
           <Link
             href="/"
             className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-6 text-xs font-bold uppercase tracking-widest text-white hover:bg-primary-dark transition-colors"
@@ -38,10 +50,16 @@ export default async function EnrollmentPage({
       </PageShell>
     );
   }
-  const course = { ...courseData, duration: courseData.durationLabel } as any;
+  const course = {
+    ...courseData,
+    duration: formatDurationLabel(courseData.durationLabel as string | null),
+  } as any;
 
   // Check availability (new: status==open; legacy: isPublished==true)
-  const isAvailable = course.status === "open" && course.isPublished === true;
+  const isAvailable =
+    course.status === "open" &&
+    course.isPublished === true &&
+    (EAD_ENABLED || !isCoursePast(course));
 
   // 2. Fetch Enrollment (Root), Application & Profile in parallel if user logged in
   let enrollmentData = null;
@@ -73,10 +91,18 @@ export default async function EnrollmentPage({
 
   if (!isAvailable && !enrollmentData) {
     return (
-      <PageShell variant="auth" className="flex min-h-screen items-center justify-center p-6">
+      <PageShell
+        variant="auth"
+        className="flex min-h-screen items-center justify-center p-6"
+      >
         <div className="w-full max-w-md rounded-[24px] border border-border/80 bg-paper/95 p-8 text-center shadow-xl backdrop-blur-sm">
-          <p className="font-serif text-2xl font-bold text-primary mb-2">Inscrições Encerradas</p>
-          <p className="text-sm text-text/75 mb-6">As inscrições para este curso estão encerradas ou temporariamente indisponíveis.</p>
+          <p className="font-serif text-2xl font-bold text-primary mb-2">
+            Inscrições Encerradas
+          </p>
+          <p className="text-sm text-text/75 mb-6">
+            As inscrições para este curso estão encerradas ou temporariamente
+            indisponíveis.
+          </p>
           <Link
             href={`/curso/${course.slug || course.id}`}
             className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-6 text-xs font-bold uppercase tracking-widest text-white hover:bg-primary-dark transition-colors"
@@ -179,14 +205,17 @@ export default async function EnrollmentPage({
                         Valor Integral
                       </p>
                       <p className="font-serif text-xl font-bold text-primary">
-                        {(course.totalPriceCents / 100).toLocaleString("pt-BR", {
-                          style: "currency",
-                          currency: "BRL",
-                        })}
+                        {(course.totalPriceCents / 100).toLocaleString(
+                          "pt-BR",
+                          {
+                            style: "currency",
+                            currency: "BRL",
+                          },
+                        )}
                       </p>
                     </div>
                   )}
-                  {course.pixPriceCents && (
+                  {EAD_ENABLED && course.pixPriceCents && (
                     <div className="rounded-xl border border-terra/30 bg-terra/5 p-3.5">
                       <p className="text-[11px] font-bold uppercase tracking-wider text-terra mb-1">
                         Matrícula / 1ª Parcela (PIX)
@@ -202,13 +231,20 @@ export default async function EnrollmentPage({
                 </div>
                 {course.installments > 1 && (
                   <p className="text-xs text-text/70 pt-1">
-                    • Parcelamento: <strong>Até {course.installments} parcelas</strong>
+                    • Parcelamento:{" "}
+                    <strong>Até {course.installments} parcelas</strong>
                   </p>
                 )}
               </section>
 
               {/* Seção 4: Formato & Cronograma da Turma */}
-              <section className={course.details?.agenda ? "border-b border-border/60 pb-6 space-y-3" : "space-y-3"}>
+              <section
+                className={
+                  course.details?.agenda
+                    ? "border-b border-border/60 pb-6 space-y-3"
+                    : "space-y-3"
+                }
+              >
                 <h2 className="text-xs font-bold uppercase tracking-wider text-primary">
                   Formato & Cronograma
                 </h2>
@@ -216,25 +252,33 @@ export default async function EnrollmentPage({
                   {course.date && (
                     <div className="rounded-lg border border-border/50 bg-areia/20 p-2.5">
                       <dt className="text-text/60">Início</dt>
-                      <dd className="font-semibold text-text mt-0.5">{course.date}</dd>
+                      <dd className="font-semibold text-text mt-0.5">
+                        {course.date}
+                      </dd>
                     </div>
                   )}
                   {course.duration && (
                     <div className="rounded-lg border border-border/50 bg-areia/20 p-2.5">
                       <dt className="text-text/60">Duração</dt>
-                      <dd className="font-semibold text-text mt-0.5">{course.duration}</dd>
+                      <dd className="font-semibold text-text mt-0.5">
+                        {course.duration}
+                      </dd>
                     </div>
                   )}
                   {course.modality && (
                     <div className="rounded-lg border border-border/50 bg-areia/20 p-2.5">
                       <dt className="text-text/60">Modalidade</dt>
-                      <dd className="font-semibold text-text mt-0.5">{course.modality}</dd>
+                      <dd className="font-semibold text-text mt-0.5">
+                        {course.modality}
+                      </dd>
                     </div>
                   )}
                   {course.workloadMinutes && (
                     <div className="rounded-lg border border-border/50 bg-areia/20 p-2.5">
                       <dt className="text-text/60">Carga Horária</dt>
-                      <dd className="font-semibold text-text mt-0.5">{Math.round(course.workloadMinutes / 60)} horas</dd>
+                      <dd className="font-semibold text-text mt-0.5">
+                        {Math.round(course.workloadMinutes / 60)} horas
+                      </dd>
                     </div>
                   )}
                 </dl>
@@ -255,7 +299,11 @@ export default async function EnrollmentPage({
 
         {/* Lado Direito: Card Padronizado com o Design de Login */}
         <div className="w-full">
-          <EnrollmentStepper courseId={courseId} initialData={initialData} />
+          {EAD_ENABLED ? (
+            <EnrollmentStepper courseId={courseId} initialData={initialData} />
+          ) : (
+            <PublicSignupForm courseId={courseId} courseTitle={course.title} />
+          )}
         </div>
       </div>
     </PageShell>

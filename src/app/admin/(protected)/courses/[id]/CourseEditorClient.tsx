@@ -2,7 +2,11 @@
 
 import CourseAgendaEditor from "@/components/admin/courses/CourseAgendaEditor";
 import CourseWorkloadInput from "@/components/admin/courses/CourseWorkloadInput";
-import { agendaSummary, courseAgendaSchema, type CourseAgenda } from "@/features/courses/domain/course-agenda";
+import {
+  agendaSummary,
+  courseAgendaSchema,
+  type CourseAgenda,
+} from "@/features/courses/domain/course-agenda";
 import { useState, useEffect } from "react";
 import { CourseDoc } from "@/types/lms";
 import { getImageSrc } from "@/lib/imageUtils";
@@ -50,10 +54,11 @@ import CourseSettingsTab from "./tabs/CourseSettingsTab";
 import CourseReleaseTab from "./tabs/CourseReleaseTab";
 import CourseCompletionTab from "./tabs/CourseCompletionTab";
 import { setCourseCommercialState } from "@/app/actions/admin-publishing";
+import { EAD_ENABLED } from "@/config/ead";
 import { AdminPageShell } from "@/components/admin/AdminPageShell";
 import { FormShell, FormSection } from "@/components/admin/FormShell";
 
-const TABS = [
+const ALL_TABS = [
   {
     id: "info",
     label: "Informações",
@@ -110,6 +115,20 @@ const TABS = [
   },
 ];
 
+// Com o EAD oculto, restam os dados da oferta e as configurações comerciais.
+const TABS = EAD_ENABLED
+  ? ALL_TABS
+  : ALL_TABS.filter((tab) => tab.id === "info" || tab.id === "settings").map(
+      (tab) =>
+        tab.id === "settings"
+          ? {
+              ...tab,
+              label: "Oferta e valores",
+              description: "Publicação, inscrições e valores",
+            }
+          : tab,
+    );
+
 export default function CourseEditorClient({
   initialCourse,
 }: {
@@ -122,7 +141,8 @@ export default function CourseEditorClient({
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
   // Tab State with URL sync
-  const initialTab = searchParams.get("tab") || "info";
+  const requestedTab = searchParams.get("tab");
+  const initialTab = TABS.find((tab) => tab.id === requestedTab)?.id ?? "info";
   const [activeTab, setActiveTabState] = useState(initialTab);
 
   const setActiveTab = (tab: string) => {
@@ -151,7 +171,13 @@ export default function CourseEditorClient({
     }
     if (course.details?.agenda) {
       const valid = courseAgendaSchema.safeParse(course.details.agenda);
-      if (!valid.success) { addToast(valid.error.issues[0]?.message || "Confira os encontros.", "error"); return; }
+      if (!valid.success) {
+        addToast(
+          valid.error.issues[0]?.message || "Confira os encontros.",
+          "error",
+        );
+        return;
+      }
     }
     setIsSaving(true);
     try {
@@ -220,12 +246,23 @@ export default function CourseEditorClient({
               variant="ghost"
               size="sm"
               onClick={() =>
-                window.open(`/portal/course/${course.id}`, "_blank")
+                window.open(
+                  EAD_ENABLED
+                    ? `/portal/course/${course.id}`
+                    : `/curso/${course.id}`,
+                  "_blank",
+                )
               }
               className="hidden sm:flex"
+              disabled={!EAD_ENABLED && !course.isPublished}
+              title={
+                !EAD_ENABLED && !course.isPublished
+                  ? "Publique o curso para ver a página"
+                  : undefined
+              }
             >
               <ExternalLink size={16} />
-              <span className="ml-2">Preview</span>
+              <span className="ml-2">Ver página</span>
             </Button>
 
             <Button
@@ -303,11 +340,9 @@ export default function CourseEditorClient({
               <div>
                 <h4 className="font-bold text-sm">Curso em Rascunho</h4>
                 <p className="text-sm text-amber-800/80 mt-0.5">
-                  Este curso não está visível para os alunos. Para aparecer na
-                  catálogo, preencha os dados comerciais e clique em "Publicar".
-                  As inscrições são abertas separadamente nas configurações;
-                  módulos e aulas EAD não são necessários para publicar a
-                  oferta.
+                  Este curso ainda não aparece no site. Preencha os dados e
+                  clique em &quot;Publicar&quot;. As inscrições são abertas
+                  separadamente, na aba de configurações.
                 </p>
               </div>
             </div>
@@ -365,30 +400,32 @@ export default function CourseEditorClient({
                       />
                     </FormSection>
 
-                    <FormSection
-                      title="Indicadores"
-                      description="Visão rápida da estrutura"
-                      className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm"
-                    >
-                      <div className="space-y-4">
-                        <div className="flex items-center justify-between p-3 bg-white rounded-xl border border-stone-100">
-                          <span className="text-sm text-stone-500 flex items-center gap-2">
-                            <Users size={16} /> Alunos
-                          </span>
-                          <span className="font-bold text-stone-800">
-                            {course.stats?.studentsCount || 0}
-                          </span>
+                    {EAD_ENABLED && (
+                      <FormSection
+                        title="Indicadores"
+                        description="Visão rápida da estrutura"
+                        className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm"
+                      >
+                        <div className="space-y-4">
+                          <div className="flex items-center justify-between p-3 bg-white rounded-xl border border-stone-100">
+                            <span className="text-sm text-stone-500 flex items-center gap-2">
+                              <Users size={16} /> Alunos
+                            </span>
+                            <span className="font-bold text-stone-800">
+                              {course.stats?.studentsCount || 0}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between p-3 bg-white rounded-xl border border-stone-100">
+                            <span className="text-sm text-stone-500 flex items-center gap-2">
+                              <BookOpen size={16} /> Aulas
+                            </span>
+                            <span className="font-bold text-stone-800">
+                              {course.stats?.lessonsCount || 0}
+                            </span>
+                          </div>
                         </div>
-                        <div className="flex items-center justify-between p-3 bg-white rounded-xl border border-stone-100">
-                          <span className="text-sm text-stone-500 flex items-center gap-2">
-                            <BookOpen size={16} /> Aulas
-                          </span>
-                          <span className="font-bold text-stone-800">
-                            {course.stats?.lessonsCount || 0}
-                          </span>
-                        </div>
-                      </div>
-                    </FormSection>
+                      </FormSection>
+                    )}
                   </div>
 
                   {/* Right Column - Main Info */}
@@ -402,7 +439,7 @@ export default function CourseEditorClient({
                     </div>
                     <FormSection
                       title="Dados Gerais"
-                      description="Como o curso aparece no portal"
+                      description="Como o curso aparece no site"
                       className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm"
                     >
                       <div className="space-y-4">
@@ -494,29 +531,42 @@ export default function CourseEditorClient({
                           </select>
                         </div>
                         <div className="col-span-2 min-w-0">
-                          <CourseAgendaEditor value={course.details?.agenda} legacyDate={course.date} legacyFrequency={course.frequency} onChange={agenda => updateCourse({ details: { ...course.details, agenda }, date: agendaSummary(agenda) })} />
+                          <CourseAgendaEditor
+                            value={course.details?.agenda}
+                            legacyDate={course.date}
+                            legacyFrequency={course.frequency}
+                            onChange={(agenda) =>
+                              updateCourse({
+                                details: { ...course.details, agenda },
+                                date: agendaSummary(agenda),
+                              })
+                            }
+                          />
                         </div>
-                        <div className="col-span-2"><CourseWorkloadInput value={course.workload} onChange={workload => updateCourse({ workload })} /></div>
+                        <div className="col-span-2">
+                          <CourseWorkloadInput
+                            value={course.workload}
+                            onChange={(workload) => updateCourse({ workload })}
+                          />
+                        </div>
                         <div className="col-span-2 grid gap-4 md:grid-cols-2">
-                          {[
-
-                            ["location", "Local ou plataforma"],
-
-                          ].map(([key, label]) => (
-                            <label key={key} className="text-sm">
-                              {label}
-                              <input
-                                className="block w-full p-3 border rounded-xl"
-                                type="text"
-                                value={course[key] ?? ""}
-                                onChange={(e) =>
-                                  updateCourse({
-                                    [key]: e.target.value,
-                                  })
-                                }
-                              />
-                            </label>
-                          ))}
+                          {[["location", "Local ou plataforma"]].map(
+                            ([key, label]) => (
+                              <label key={key} className="text-sm">
+                                {label}
+                                <input
+                                  className="block w-full p-3 border rounded-xl"
+                                  type="text"
+                                  value={course[key] ?? ""}
+                                  onChange={(e) =>
+                                    updateCourse({
+                                      [key]: e.target.value,
+                                    })
+                                  }
+                                />
+                              </label>
+                            ),
+                          )}
                         </div>
                         <div className="space-y-2 col-span-2">
                           <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-stone-400 pl-1">

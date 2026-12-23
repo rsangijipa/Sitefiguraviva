@@ -194,18 +194,20 @@ export default function CoursesPage() {
               {/* Status Badge */}
               <div
                 className={`absolute top-4 left-4 z-10 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest backdrop-blur-md ${
-                  course.status === "open"
-                    ? "bg-green-500/10 text-green-700"
-                    : course.status === "draft"
-                      ? "bg-stone-500/10 text-stone-600"
-                      : "bg-red-500/10 text-red-700"
+                  !course.isPublished
+                    ? "bg-stone-100 text-stone-700"
+                    : course.status === "open"
+                      ? "bg-green-100 text-green-900"
+                      : "bg-amber-100 text-amber-900"
                 }`}
               >
-                {course.status === "open"
-                  ? "Publicado"
-                  : course.status === "draft"
-                    ? "Rascunho"
-                    : course.status}
+                {course.status === "archived"
+                  ? "Arquivado"
+                  : !course.isPublished
+                    ? "Fora do site"
+                    : course.status === "open"
+                      ? "Inscrições abertas"
+                      : "No site, inscrições fechadas"}
               </div>
 
               {/* Quick Edit Button */}

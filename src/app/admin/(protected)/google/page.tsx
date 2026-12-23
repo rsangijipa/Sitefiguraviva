@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { EAD_ENABLED } from "@/config/ead";
 import {
   getGoogleSettings,
   updateGoogleSettings,
@@ -88,17 +89,21 @@ export default function GoogleIntegrations() {
       placeholder: "ex: pt.brazilian#holiday@group.v...",
       help: "ID do calendário público para exibir na Home.",
     },
-    {
-      key: "driveFolderId",
-      label: "Google Drive Folder ID",
-      placeholder: "ex: 1A2b3C...",
-      help: "ID da pasta onde estão os materiais dos alunos.",
-    },
+    ...(EAD_ENABLED
+      ? [
+          {
+            key: "driveFolderId",
+            label: "Google Drive Folder ID",
+            placeholder: "ex: 1A2b3C...",
+            help: "ID da pasta onde estão os materiais dos alunos.",
+          },
+        ]
+      : []),
     {
       key: "formsUrl",
       label: "Google Forms URL",
       placeholder: "https://docs.google.com/forms/...",
-      help: "Link direto para o formulário de anamnese.",
+      help: "Guardado como referência. Para usar um formulário em um curso, informe o link em Cursos > Oferta e valores.",
     },
     {
       key: "youtubeId",

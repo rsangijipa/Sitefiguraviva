@@ -21,7 +21,7 @@ export default async function AdminCourseEditorPage({
       logger.warn("[AdminCourseEditorPage] Course not found", { id });
       return (
         <div className="p-12 text-center text-stone-500">
-          Curso nÃ£o encontrado.
+          Curso não encontrado.
         </div>
       );
     }

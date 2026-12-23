@@ -5,6 +5,7 @@ import {
   PUBLIC_TEAM_COLUMNS,
 } from "./public-content-columns";
 import { createSupabaseBrowserClient } from "@/infrastructure/supabase/client";
+import { readEnrollmentUrl } from "@/features/courses/domain/enrollment-url";
 import { readCourseAgenda } from "@/features/courses/domain/course-agenda";
 import { getCourseMediators } from "@/utils/mediators";
 import type { Json, TableRow } from "@/infrastructure/supabase/database.types";
@@ -65,6 +66,8 @@ function publicCourseDetails(source: Record<string, unknown>) {
   ]);
   const agenda = readCourseAgenda(source.agenda);
   if (agenda) details.agenda = agenda;
+  const enrollmentUrl = readEnrollmentUrl(source);
+  if (enrollmentUrl) details.enrollmentUrl = enrollmentUrl;
   for (const key of ["format", "schedule"]) {
     if (typeof source[key] === "string") details[key] = source[key];
     else if (Array.isArray(source[key]))
@@ -195,9 +198,12 @@ export function mapPublicPost(row: TableRow<"posts">): ContentRecord {
     pdfUrl: row.pdf_url,
     tags: row.tags,
     // Campos do diário visual (/blog), guardados em legacy_payload.
-    post_format: typeof legacy.post_format === "string" ? legacy.post_format : null,
-    youtube_url: typeof legacy.youtube_url === "string" ? legacy.youtube_url : null,
-    quote_author: typeof legacy.quote_author === "string" ? legacy.quote_author : null,
+    post_format:
+      typeof legacy.post_format === "string" ? legacy.post_format : null,
+    youtube_url:
+      typeof legacy.youtube_url === "string" ? legacy.youtube_url : null,
+    quote_author:
+      typeof legacy.quote_author === "string" ? legacy.quote_author : null,
     card_size: typeof legacy.card_size === "string" ? legacy.card_size : null,
     tone: typeof legacy.tone === "string" ? legacy.tone : null,
     isPublished: row.is_published,
@@ -256,8 +262,12 @@ export async function listContent(
   kind: ContentKind,
   { publishedOnly = true, limit, offset = 0 }: ListContentOptions = {},
 ): Promise<ContentRecord[]> {
-  if ((limit !== undefined && (!Number.isInteger(limit) || limit < 1 || limit > 101)) ||
-      !Number.isSafeInteger(offset) || offset < 0)
+  if (
+    (limit !== undefined &&
+      (!Number.isInteger(limit) || limit < 1 || limit > 101)) ||
+    !Number.isSafeInteger(offset) ||
+    offset < 0
+  )
     throw new Error("Invalid content page");
   const supabase = createSupabaseBrowserClient();
 
@@ -267,7 +277,8 @@ export async function listContent(
       query = query.eq("is_published", true).in("status", ["open", "closed"]);
     }
     let ordered = query.order("created_at", { ascending: false });
-    if (limit !== undefined) ordered = ordered.order("id").range(offset, offset + limit - 1);
+    if (limit !== undefined)
+      ordered = ordered.order("id").range(offset, offset + limit - 1);
     const { data, error } = await ordered;
     if (error) throw error;
     return (data ?? []).map(mapPublicCourse);
@@ -278,7 +289,8 @@ export async function listContent(
     if (publishedOnly) query = query.eq("is_published", true);
     if (kind === "publicLibrary") query = query.eq("type", "library");
     let ordered = query.order("created_at", { ascending: false });
-    if (limit !== undefined) ordered = ordered.order("id").range(offset, offset + limit - 1);
+    if (limit !== undefined)
+      ordered = ordered.order("id").range(offset, offset + limit - 1);
     const { data, error } = await ordered;
     if (error) throw error;
     return (data ?? []).map(mapPublicPost);
@@ -288,7 +300,8 @@ export async function listContent(
     let query = supabase.from("gallery_items").select(PUBLIC_GALLERY_COLUMNS);
     if (publishedOnly) query = query.eq("is_published", true);
     let ordered = query.order("created_at", { ascending: false });
-    if (limit !== undefined) ordered = ordered.order("id").range(offset, offset + limit - 1);
+    if (limit !== undefined)
+      ordered = ordered.order("id").range(offset, offset + limit - 1);
     const { data, error } = await ordered;
     if (error) throw error;
     return (data ?? []).map(mapGalleryItem);
@@ -297,7 +310,8 @@ export async function listContent(
   let query = supabase.from("team_members").select(PUBLIC_TEAM_COLUMNS);
   if (publishedOnly) query = query.eq("is_published", true);
   let ordered = query.order("sort_order", { ascending: true });
-  if (limit !== undefined) ordered = ordered.order("id").range(offset, offset + limit - 1);
+  if (limit !== undefined)
+    ordered = ordered.order("id").range(offset, offset + limit - 1);
   const { data, error } = await ordered;
   if (error) throw error;
   return (data ?? []).map(mapTeamMember);
@@ -310,10 +324,24 @@ export function listPublishedContent(
   return listContent(kind, { ...options, publishedOnly: true });
 }
 
-export async function listPublishedContentPage(kind: ContentKind, page = 0, pageSize = 12) {
-  if (!Number.isSafeInteger(page) || page < 0 || !Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100 ||
-      !Number.isSafeInteger(page * pageSize)) throw new Error("Invalid content page");
-  const rows = await listPublishedContent(kind, { offset: page * pageSize, limit: pageSize + 1 });
+export async function listPublishedContentPage(
+  kind: ContentKind,
+  page = 0,
+  pageSize = 12,
+) {
+  if (
+    !Number.isSafeInteger(page) ||
+    page < 0 ||
+    !Number.isInteger(pageSize) ||
+    pageSize < 1 ||
+    pageSize > 100 ||
+    !Number.isSafeInteger(page * pageSize)
+  )
+    throw new Error("Invalid content page");
+  const rows = await listPublishedContent(kind, {
+    offset: page * pageSize,
+    limit: pageSize + 1,
+  });
   return { items: rows.slice(0, pageSize), hasMore: rows.length > pageSize };
 }
 

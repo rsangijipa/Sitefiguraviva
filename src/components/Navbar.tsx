@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { EAD_ENABLED } from "@/config/ead";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -26,6 +27,7 @@ import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 
 const NAV_ICONS: Record<string, LucideIcon> = {
+  Supervisão: Users,
   Instituto: Users,
   "Laura Perls": Heart,
   Formações: Award,
@@ -38,6 +40,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
 const DESKTOP_NAVIGATION = [
   { label: "Instituto", items: ["Instituto", "Fundadora", "Laura Perls"] },
   { label: "Formações", href: "/formacoes" },
+  { label: "Supervisão", href: "/supervisao" },
   { label: "Acervo", items: ["Biblioteca", "Estante", "Galeria"] },
   { label: "Conteúdos", items: ["Blog", "Recursos"] },
 ] as const;
@@ -239,14 +242,17 @@ export default function Navbar() {
               );
             })}
 
-            <div className="h-6 w-px bg-border mx-2" />
-
-            <Link
-              href="/portal"
-              className="ml-2 inline-flex min-h-11 items-center rounded-md bg-primary px-5 py-2 text-sm font-bold uppercase tracking-[0.06em] text-white transition-colors hover:bg-primary-dark"
-            >
-              Área do aluno
-            </Link>
+            {EAD_ENABLED && (
+              <>
+                <div className="h-6 w-px bg-border mx-2" />
+                <Link
+                  href="/portal"
+                  className="ml-2 inline-flex min-h-11 items-center rounded-md bg-primary px-5 py-2 text-sm font-bold uppercase tracking-[0.06em] text-white transition-colors hover:bg-primary-dark"
+                >
+                  Área do aluno
+                </Link>
+              </>
+            )}
           </div>
 
           {/* Mobile/Tablet Toggle */}
@@ -357,16 +363,18 @@ export default function Navbar() {
                   </a>
                 </div>
 
-                <div className="rounded-md border border-border bg-areia p-1">
-                  <Link
-                    href="/portal"
-                    onClick={() => setMobileOpen(false)}
-                    className="flex w-full items-center justify-center gap-2 rounded-md bg-primary py-6 text-sm font-bold uppercase tracking-[0.08em] text-white transition-colors hover:bg-primary-dark active:scale-[0.98]"
-                  >
-                    <UserIcon size={14} />
-                    Acessar plataforma
-                  </Link>
-                </div>
+                {EAD_ENABLED && (
+                  <div className="rounded-md border border-border bg-areia p-1">
+                    <Link
+                      href="/portal"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex w-full items-center justify-center gap-2 rounded-md bg-primary py-6 text-sm font-bold uppercase tracking-[0.08em] text-white transition-colors hover:bg-primary-dark active:scale-[0.98]"
+                    >
+                      <UserIcon size={14} />
+                      Acessar plataforma
+                    </Link>
+                  </div>
+                )}
 
                 <p className="pb-2 text-center text-caption font-bold uppercase tracking-[0.3em] text-muted">
                   &copy; {new Date().getFullYear()} Figura Viva

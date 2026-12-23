@@ -64,12 +64,11 @@ function client() {
               }));
           }
           if (table === "courses") {
-            count =
-              query.filters.status === "open"
-                ? 7
-                : query.filters.status === "draft"
-                  ? 3
-                  : 12;
+            count = Array.isArray(query.filters.status)
+              ? 7
+              : query.filters.status === "draft"
+                ? 3
+                : 12;
             if (!query.options?.head) data = [{ id: "c", title: "Curso" }];
           }
           if (table === "assessment_submissions") count = 9;
@@ -109,9 +108,10 @@ describe("admin dashboard metrics", () => {
   it("counts published courses and submitted assessments with their actual status filters", async () => {
     await buildAdminDashboardKPIs();
     expect(
-      queries.find((q) => q.table === "courses" && q.filters.status === "open")
-        ?.filters,
-    ).toEqual({ status: "open", is_published: true });
+      queries.find(
+        (q) => q.table === "courses" && Array.isArray(q.filters.status),
+      )?.filters,
+    ).toEqual({ status: ["open", "closed"], is_published: true });
     expect(
       queries.find((q) => q.table === "assessment_submissions")?.filters,
     ).toEqual({ status: "submitted" });

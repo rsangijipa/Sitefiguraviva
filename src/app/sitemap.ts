@@ -1,4 +1,7 @@
-import { resourceCatalog, isPublicResource } from "@/components/resources/resourceCatalog";
+import {
+  resourceCatalog,
+  isPublicResource,
+} from "@/components/resources/resourceCatalog";
 import { MetadataRoute } from "next";
 import { createSupabaseAnonServerClient } from "@/infrastructure/supabase/server";
 import { getPublicSiteOrigin, publicContentPath } from "@/lib/public-site-url";
@@ -56,6 +59,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/instituto/laura-perls",
     "/estante",
     "/formacoes",
+    "/supervisao",
     "/recursos",
     ...resourceCatalog
       .filter(isPublicResource)

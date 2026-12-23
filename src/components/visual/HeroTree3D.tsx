@@ -24,11 +24,17 @@ export default function HeroTree3D() {
 
           cleanup = mountHeroTree(
             stage,
-            () => { if (!disposed) setReady(true); },
-            () => { if (!disposed) setReady(false); },
+            () => {
+              if (!disposed) setReady(true);
+            },
+            () => {
+              if (!disposed) setReady(false);
+            },
           );
         })
-        .catch(() => { if (!disposed) setReady(false); });
+        .catch(() => {
+          if (!disposed) setReady(false);
+        });
     });
 
     observer.observe(stage);
@@ -41,15 +47,16 @@ export default function HeroTree3D() {
 
   return (
     <div ref={stageRef} className={styles.stage} data-tree-ready={ready}>
-      {!ready && (
+      <div className={styles.fallback} aria-hidden="true" data-visible={!ready}>
         <Image
-          className={styles.fallback}
+          className={styles.poster}
           fill
+          priority
           unoptimized
           src="/assets/fv/hero-tree-poster.webp"
-          alt="Árvore Figura Viva com folhas coloridas"
+          alt=""
         />
-      )}
+      </div>
       <canvas
         className={styles.canvas}
         role="img"

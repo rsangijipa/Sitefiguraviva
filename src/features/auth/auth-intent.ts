@@ -1,8 +1,13 @@
+import { EAD_ENABLED } from "@/config/ead";
+
 export type AuthIntent = "student" | "admin";
 
 type SearchParamsReader = Pick<URLSearchParams, "get">;
 
 export function getAuthIntent(searchParams: SearchParamsReader): AuthIntent {
+  // Sem o portal, a única entrada existente é a administrativa.
+  if (!EAD_ENABLED) return "admin";
+
   const explicitIntent = searchParams.get("intent");
   const nextPath = searchParams.get("next");
 

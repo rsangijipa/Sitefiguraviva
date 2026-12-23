@@ -25,22 +25,75 @@ import {
   ADMIN_NAVIGATION_GROUPS,
   isAdminRouteActive,
 } from "@/config/admin-navigation";
+import { EAD_ENABLED, isEadAdminPath } from "@/config/ead";
 import styles from "./Admin.module.css";
 
 const items = [
-  ...ADMIN_NAVIGATION_GROUPS.flatMap((group) => group.items.map(item=>({...item, group:group.label}))),
-  {icon:Settings,label:"Conteúdo do site e fundadora",path:"/admin/settings",group:"Sistema"},
-  {icon:Home,label:"Matrículas",path:"/admin/enrollments",group:"Pessoas"},
-  {icon:Home,label:"Inscrições",path:"/admin/applications",group:"Pessoas"},
-  {icon:Home,label:"Comunidade",path:"/admin/community",group:"Aprendizagem"},
-  {icon:Home,label:"Gamificação",path:"/admin/gamification",group:"Aprendizagem"},
-  {icon:Home,label:"Análises",path:"/admin/analytics",group:"Sistema"},
-  {icon:Home,label:"Editor de recursos",path:"/admin/recursos/editor",group:"Conteúdo"},
-  {icon:Home,label:"Novo curso",path:"/admin/courses/new",group:"Aprendizagem"},
-  {icon:Home,label:"Nova avaliação",path:"/admin/assessments/new",group:"Aprendizagem"},
-  {icon:Home,label:"Novo livro",path:"/admin/books/new",group:"Conteúdo"},
-  {icon:Home,label:"Nova imagem na galeria",path:"/admin/gallery/new",group:"Conteúdo"},
-];
+  ...ADMIN_NAVIGATION_GROUPS.flatMap((group) =>
+    group.items.map((item) => ({ ...item, group: group.label })),
+  ),
+  {
+    icon: Settings,
+    label: "Conteúdo do site e fundadora",
+    path: "/admin/settings",
+    group: "Sistema",
+  },
+  {
+    icon: Home,
+    label: "Matrículas",
+    path: "/admin/enrollments",
+    group: "Portal EAD",
+  },
+  {
+    icon: Home,
+    label: "Interessados no EAD",
+    path: "/admin/applications",
+    group: "Portal EAD",
+  },
+  {
+    icon: Home,
+    label: "Comunidade",
+    path: "/admin/community",
+    group: "Aprendizagem",
+  },
+  {
+    icon: Home,
+    label: "Gamificação",
+    path: "/admin/gamification",
+    group: "Aprendizagem",
+  },
+  { icon: Home, label: "Análises", path: "/admin/analytics", group: "Sistema" },
+  {
+    icon: Home,
+    label: "Editor de recursos",
+    path: "/admin/recursos/editor",
+    group: "Conteúdo",
+  },
+  {
+    icon: Home,
+    label: "Novo curso",
+    path: "/admin/courses/new",
+    group: "Aprendizagem",
+  },
+  {
+    icon: Home,
+    label: "Nova avaliação",
+    path: "/admin/assessments/new",
+    group: "Aprendizagem",
+  },
+  {
+    icon: Home,
+    label: "Novo livro",
+    path: "/admin/books/new",
+    group: "Conteúdo",
+  },
+  {
+    icon: Home,
+    label: "Nova imagem na galeria",
+    path: "/admin/gallery/new",
+    group: "Conteúdo",
+  },
+].filter((item) => EAD_ENABLED || !isEadAdminPath(item.path));
 
 export default function AdminShell({
   children,
@@ -48,10 +101,10 @@ export default function AdminShell({
   children: React.ReactNode;
 }) {
   const { user, signOut } = useAuth();
-  const {data:founder} = useFounderSettings();
-  const [hiddenGroups,setHiddenGroups] = useState<string[]>([]);
-  const [imageError,setImageError] = useState(false);
-  useEffect(()=>setImageError(false),[founder?.image]);
+  const { data: founder } = useFounderSettings();
+  const [hiddenGroups, setHiddenGroups] = useState<string[]>([]);
+  const [imageError, setImageError] = useState(false);
+  useEffect(() => setImageError(false), [founder?.image]);
   const { addToast } = useToast();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -68,8 +121,11 @@ export default function AdminShell({
         .replace(/[\u0300-\u036f]/g, "")
         .toLowerCase();
     const term = normalize(query.trim());
-    return items
-      .filter((item) => !term || normalize(`${item.label} ${item.group} ${item.path}`).includes(term));
+    return items.filter(
+      (item) =>
+        !term ||
+        normalize(`${item.label} ${item.group} ${item.path}`).includes(term),
+    );
   }, [query]);
 
   useEffect(() => {
@@ -169,29 +225,63 @@ export default function AdminShell({
               className={styles.navGroup}
               data-tone={index % 4}
             >
-              <h2><button type="button" className={styles.groupToggle} aria-expanded={collapsed && !open || !hiddenGroups.includes(group.label)} aria-controls={`admin-group-${index}`} onClick={()=>setHiddenGroups(values=>values.includes(group.label) ? values.filter(value=>value!==group.label) : [...values,group.label])}>{group.label}<ChevronDown size={15} aria-hidden="true" className={hiddenGroups.includes(group.label) ? styles.groupClosed : undefined}/></button></h2>
-              <div id={`admin-group-${index}`} hidden={(!collapsed || open) && hiddenGroups.includes(group.label)}>{group.items.map((item) => {
-                const active = isAdminRouteActive(pathname, item.path);
-                return (
-                  <Link
-                    key={item.path}
-                    href={item.path}
-                    aria-current={active ? "page" : undefined}
-                    aria-label={item.label}
-                    title={collapsed ? item.label : undefined}
-                    onClick={() => setOpen(false)}
-                    className={styles.navItem}
-                  >
-                    <span className={styles.navIcon}>
-                      <item.icon size={19} aria-hidden="true" />
-                    </span>
-                    <span className={styles.navLabel}>{item.label}</span>
-                    {active && (
-                      <span className={styles.activeDot} aria-hidden="true" />
-                    )}
-                  </Link>
-                );
-              })}</div>
+              <h2>
+                <button
+                  type="button"
+                  className={styles.groupToggle}
+                  aria-expanded={
+                    (collapsed && !open) || !hiddenGroups.includes(group.label)
+                  }
+                  aria-controls={`admin-group-${index}`}
+                  onClick={() =>
+                    setHiddenGroups((values) =>
+                      values.includes(group.label)
+                        ? values.filter((value) => value !== group.label)
+                        : [...values, group.label],
+                    )
+                  }
+                >
+                  {group.label}
+                  <ChevronDown
+                    size={15}
+                    aria-hidden="true"
+                    className={
+                      hiddenGroups.includes(group.label)
+                        ? styles.groupClosed
+                        : undefined
+                    }
+                  />
+                </button>
+              </h2>
+              <div
+                id={`admin-group-${index}`}
+                hidden={
+                  (!collapsed || open) && hiddenGroups.includes(group.label)
+                }
+              >
+                {group.items.map((item) => {
+                  const active = isAdminRouteActive(pathname, item.path);
+                  return (
+                    <Link
+                      key={item.path}
+                      href={item.path}
+                      aria-current={active ? "page" : undefined}
+                      aria-label={item.label}
+                      title={collapsed ? item.label : undefined}
+                      onClick={() => setOpen(false)}
+                      className={styles.navItem}
+                    >
+                      <span className={styles.navIcon}>
+                        <item.icon size={19} aria-hidden="true" />
+                      </span>
+                      <span className={styles.navLabel}>{item.label}</span>
+                      {active && (
+                        <span className={styles.activeDot} aria-hidden="true" />
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
             </section>
           ))}
         </nav>
@@ -314,7 +404,15 @@ export default function AdminShell({
             title="Configurações"
           >
             <span className={styles.avatar}>
-              {founder?.image && !imageError ? <img src={founder.image} alt="" onError={()=>setImageError(true)} /> : user?.displayName?.[0]?.toUpperCase() || "A"}
+              {founder?.image && !imageError ? (
+                <img
+                  src={founder.image}
+                  alt=""
+                  onError={() => setImageError(true)}
+                />
+              ) : (
+                user?.displayName?.[0]?.toUpperCase() || "A"
+              )}
             </span>
             <span className={styles.accountName}>
               {user?.displayName || "Administrador"}

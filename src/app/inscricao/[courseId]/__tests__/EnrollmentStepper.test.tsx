@@ -126,7 +126,8 @@ describe("student Pix state", () => {
     expect(screen.getByDisplayValue("Mariana Aluna")).toBeInTheDocument();
     expect(screen.getByDisplayValue("11999998888")).toBeInTheDocument();
     expect(screen.getByDisplayValue("Psicóloga Clínica")).toBeInTheDocument();
-    expect(screen.getByRole("checkbox")).toBeChecked();
+    // Consentimento da LGPD nunca vem marcado, mesmo para quem tem conta.
+    expect(screen.getByRole("checkbox")).not.toBeChecked();
   });
 
   it("renders Step 1 for unauthenticated visitors", () => {
@@ -145,7 +146,11 @@ describe("student Pix state", () => {
     );
 
     expect(screen.getByText("Primeiro, identifique-se")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Já possuo conta/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Criar nova conta/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Já possuo conta/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Criar nova conta/ }),
+    ).toBeInTheDocument();
   });
 });

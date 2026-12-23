@@ -4,8 +4,19 @@
 }
 
 .fallback {
-  object-fit: contain;
+  position: absolute;
+  inset: 0;
+  opacity: 1;
   pointer-events: none;
+  transition: opacity 180ms ease-out;
+}
+
+.fallback[data-visible="false"] {
+  opacity: 0;
+}
+
+.poster {
+  object-fit: contain;
 }
 
 .stage[data-tree-ready="false"] .canvas {

@@ -276,7 +276,8 @@ function mapThreadRow(row: ThreadRow): CommunityThreadDoc {
 function courseDetails(payload: MutablePayload) {
   const details = { ...payload.details };
   let changed = payload.details !== undefined;
-  if (details.agenda !== undefined) details.agenda = courseAgendaSchema.parse(details.agenda);
+  if (details.agenda !== undefined)
+    details.agenda = courseAgendaSchema.parse(details.agenda);
   for (const key of [
     "frequency",
     "date",
@@ -561,7 +562,11 @@ export async function duplicateAdminCourse(
     const modules = (modulesResult.data ?? []).map((row: ModuleRow) => {
       const id = randomUUID();
       moduleIds.set(row.id, id);
-      const { created_at: _c, updated_at: _u, ...fields } = row as ModuleRow & {
+      const {
+        created_at: _c,
+        updated_at: _u,
+        ...fields
+      } = row as ModuleRow & {
         created_at?: string;
         updated_at?: string;
       };
@@ -575,7 +580,11 @@ export async function duplicateAdminCourse(
     const lessons = (lessonsResult.data ?? [])
       .filter((row: LessonRow) => moduleIds.has(row.module_id))
       .map((row: LessonRow) => {
-        const { created_at: _c, updated_at: _u, ...fields } = row as LessonRow & {
+        const {
+          created_at: _c,
+          updated_at: _u,
+          ...fields
+        } = row as LessonRow & {
           created_at?: string;
           updated_at?: string;
         };
@@ -598,7 +607,9 @@ export async function duplicateAdminCourse(
       }),
     );
     if (mediators.length) {
-      const { error } = await supabase.from("course_mediators").insert(mediators);
+      const { error } = await supabase
+        .from("course_mediators")
+        .insert(mediators);
       if (error) throw error;
     }
 
@@ -693,6 +704,21 @@ export async function listAdminLessons(
     .select("*")
     .eq("course_id", courseId)
     .eq("module_id", moduleId)
+    .order("sort_order", { ascending: true });
+
+  if (error) throw error;
+  return (data ?? []).map(mapLessonRow);
+}
+
+/** Todas as lições do curso em uma consulta, agrupadas por módulo no chamador. */
+export async function listAdminLessonsByCourse(
+  courseId: string,
+): Promise<LessonDoc[]> {
+  const supabase = createSupabaseServiceClient();
+  const { data, error } = await supabase
+    .from("lessons")
+    .select("*")
+    .eq("course_id", courseId)
     .order("sort_order", { ascending: true });
 
   if (error) throw error;
@@ -1012,12 +1038,19 @@ export async function getAdminPublishingSnapshot(courseId: string): Promise<{
   modules: ModuleDoc[];
   lessons: LessonDoc[];
 }> {
-  const [course, modules] = await Promise.all([
+  const [course, modules, lessons] = await Promise.all([
     getAdminCourse(courseId),
     listAdminModules(courseId),
+    listAdminLessonsByCourse(courseId),
   ]);
-  const lessonGroups = await Promise.all(
-    modules.map((module) => listAdminLessons(courseId, module.id)),
+  const moduleRank = new Map(
+    modules.map((module, index) => [module.id, index]),
   );
-  return { course, modules, lessons: lessonGroups.flat() };
+  const rankedLessons = [...lessons].sort(
+    (a, b) =>
+      (moduleRank.get(a.moduleId) ?? Number.MAX_SAFE_INTEGER) -
+        (moduleRank.get(b.moduleId) ?? Number.MAX_SAFE_INTEGER) ||
+      a.order - b.order,
+  );
+  return { course, modules, lessons: rankedLessons };
 }

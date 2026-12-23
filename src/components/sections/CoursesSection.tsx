@@ -138,7 +138,7 @@ export default function CoursesSection({
                 course.status === "Esgotado";
               const statusLabels: Record<string, string> = {
                 open: "Inscrições abertas",
-                closed: "Inscrições encerradas",
+                closed: "Inscrições fechadas",
                 archived: "Arquivado",
               };
               const normalizedCategory = course.category
@@ -190,7 +190,7 @@ export default function CoursesSection({
                             <span className="rounded-sm bg-error/90 px-2.5 py-0.5 text-caption font-bold uppercase tracking-wider text-white backdrop-blur-sm">
                               {statusLabels[course.status] ||
                                 (course.enrollmentOpen === false
-                                  ? "Inscrições encerradas"
+                                  ? "Inscrições fechadas"
                                   : course.status)}
                             </span>
                           )}
@@ -209,7 +209,7 @@ export default function CoursesSection({
                           )}
                           <p className="text-caption font-bold uppercase tracking-wider text-fv-terra-barro">
                             {isClosed
-                              ? "Inscrições encerradas"
+                              ? "Inscrições fechadas"
                               : course.date || "Datas a confirmar"}
                           </p>
                         </div>

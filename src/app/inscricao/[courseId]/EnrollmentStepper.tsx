@@ -3,7 +3,15 @@
 import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Check, Loader2, ArrowRight, User, Clock, ShieldCheck, Copy } from "lucide-react";
+import {
+  Check,
+  Loader2,
+  ArrowRight,
+  User,
+  Clock,
+  ShieldCheck,
+  Copy,
+} from "lucide-react";
 import Link from "next/link";
 import { Input } from "@/components/ui/Input";
 import { useToast } from "@/context/ToastContext";
@@ -86,7 +94,7 @@ export default function EnrollmentStepper({
   );
   const [receipt, setReceipt] = useState<File | null>(null);
   const [lgpdConsent, setLgpdConsent] = useState(() => {
-    return Boolean(application?.consent?.lgpd || userProfile?.is_active || user);
+    return Boolean(application?.consent?.lgpd);
   });
   useEffect(() => {
     setPixOrder(initialData.pixOrder || null);
@@ -132,9 +140,7 @@ export default function EnrollmentStepper({
       (user?.user_metadata?.phone as string) ||
       "",
     profession:
-      application?.answers?.profession ||
-      userProfile?.profession ||
-      "",
+      application?.answers?.profession || userProfile?.profession || "",
   });
 
   // --- FORM DATA SYNC (P1 Fix) ---
@@ -178,7 +184,9 @@ export default function EnrollmentStepper({
 
   // Handlers
   const handleLogin = () => {
-    router.push(`/auth?courseId=${encodeURIComponent(courseId)}&next=${encodeURIComponent(`/inscricao/${courseId}`)}`);
+    router.push(
+      `/auth?courseId=${encodeURIComponent(courseId)}&next=${encodeURIComponent(`/inscricao/${courseId}`)}`,
+    );
   };
 
   const handleSignup = () => {
@@ -218,7 +226,9 @@ export default function EnrollmentStepper({
           "Sua sessão expirou. Faça login novamente para confirmar seu interesse.",
           "error",
         );
-        router.push(`/auth?courseId=${encodeURIComponent(courseId)}&next=${encodeURIComponent(`/inscricao/${courseId}`)}`);
+        router.push(
+          `/auth?courseId=${encodeURIComponent(courseId)}&next=${encodeURIComponent(`/inscricao/${courseId}`)}`,
+        );
         return;
       }
 
@@ -255,7 +265,9 @@ export default function EnrollmentStepper({
           "Sua sessão expirou. Faça login novamente para continuar.",
           "error",
         );
-        router.push(`/auth?courseId=${encodeURIComponent(courseId)}&next=${encodeURIComponent(`/inscricao/${courseId}`)}`);
+        router.push(
+          `/auth?courseId=${encodeURIComponent(courseId)}&next=${encodeURIComponent(`/inscricao/${courseId}`)}`,
+        );
         return;
       }
 
@@ -433,7 +445,8 @@ export default function EnrollmentStepper({
                   Primeiro, identifique-se
                 </h3>
                 <p className="mx-auto max-w-sm text-sm leading-relaxed text-text/75">
-                  Para se inscrever nesta turma, entre com sua conta de aluno ou crie um novo cadastro no Instituto.
+                  Para se inscrever nesta turma, entre com sua conta de aluno ou
+                  crie um novo cadastro no Instituto.
                 </p>
               </div>
               <div className="grid gap-3 pt-2">
@@ -471,7 +484,10 @@ export default function EnrollmentStepper({
                       Identificado na plataforma
                     </p>
                     <p className="text-sm font-semibold text-text">
-                      {formData.fullName || userProfile?.display_name || user?.displayName || "Aluno(a)"}
+                      {formData.fullName ||
+                        userProfile?.display_name ||
+                        user?.displayName ||
+                        "Aluno(a)"}
                     </p>
                     <p className="text-xs text-text/60">
                       {userProfile?.email || user?.email}
@@ -534,8 +550,8 @@ export default function EnrollmentStepper({
                   />
                   <span>
                     Autorizo o uso dos dados informados para processar e
-                    acompanhar minha inscrição. Consulte a política de privacidade
-                    do Instituto.
+                    acompanhar minha inscrição. Consulte a política de
+                    privacidade do Instituto.
                   </span>
                 </label>
 
@@ -572,7 +588,8 @@ export default function EnrollmentStepper({
                   Pagamento via PIX
                 </h3>
                 <p className="mt-1 text-xs text-text/75 leading-relaxed">
-                  Escaneie o QR Code abaixo ou utilize o código Copia e Cola para realizar o pagamento.
+                  Escaneie o QR Code abaixo ou utilize o código Copia e Cola
+                  para realizar o pagamento.
                 </p>
               </div>
 
@@ -582,7 +599,8 @@ export default function EnrollmentStepper({
                     Pagamento via PIX indisponível no momento
                   </p>
                   <p className="text-xs text-text/75 leading-relaxed">
-                    Nossa equipe entrará em contato com as instruções complementares de pagamento para liberar seu acesso.
+                    Nossa equipe entrará em contato com as instruções
+                    complementares de pagamento para liberar seu acesso.
                   </p>
                 </div>
               ) : !pixOrder ? (
@@ -627,9 +645,13 @@ export default function EnrollmentStepper({
                       })}
                     </p>
                     <p className="text-xs text-text/70">
-                      Favorecido: <strong className="font-semibold text-text">{pixOrder.merchant_name}</strong>
+                      Favorecido:{" "}
+                      <strong className="font-semibold text-text">
+                        {pixOrder.merchant_name}
+                      </strong>
                       <br />
-                      Referência: <span className="font-mono">{pixOrder.txid}</span>
+                      Referência:{" "}
+                      <span className="font-mono">{pixOrder.txid}</span>
                     </p>
                   </div>
 
@@ -664,8 +686,12 @@ export default function EnrollmentStepper({
                   </div>
 
                   <div className="pt-4 border-t border-border/60 text-left space-y-3">
-                    <label htmlFor="pix-receipt" className="block text-xs font-bold uppercase tracking-wider text-text/80">
-                      Após pagar, envie o comprovante (PDF, JPG ou PNG, até 5 MB)
+                    <label
+                      htmlFor="pix-receipt"
+                      className="block text-xs font-bold uppercase tracking-wider text-text/80"
+                    >
+                      Após pagar, envie o comprovante (PDF, JPG ou PNG, até 5
+                      MB)
                     </label>
                     <input
                       id="pix-receipt"
@@ -721,8 +747,12 @@ export default function EnrollmentStepper({
                     </p>
                   </div>
                   <div className="rounded-xl border border-border/80 bg-areia/50 p-4 text-xs text-text/70 max-w-sm mx-auto text-left space-y-1">
-                    <p>• Nossa equipe administrativa irá validar seu comprovante.</p>
-                    <p>• Você receberá um aviso assim que a vaga for confirmada.</p>
+                    <p>
+                      • Nossa equipe administrativa irá validar seu comprovante.
+                    </p>
+                    <p>
+                      • Você receberá um aviso assim que a vaga for confirmada.
+                    </p>
                   </div>
                   <div className="pt-2">
                     <Link

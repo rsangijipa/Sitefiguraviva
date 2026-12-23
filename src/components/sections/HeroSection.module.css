@@ -1,10 +1,28 @@
 .hero {
-  --fv-bg-strength: 0.42;
-  --fv-bg-strength-dark: 0.12;
+  --fv-bg-strength: 0.12;
+  --fv-bg-strength-dark: 0.08;
   position: relative;
   overflow: hidden;
   padding: 112px 24px 36px;
   background-color: rgb(var(--color-paper));
+}
+
+.imageBackdrop {
+  position: absolute;
+  inset: -18px;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url("/assets/fundohero.jpeg");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: cover;
+  filter: blur(12px);
+  opacity: 0.44;
+}
+
+:global(.dark) .imageBackdrop {
+  opacity: 0.2;
+  filter: blur(16px) saturate(0.72);
 }
 
 .hero::after {
@@ -166,7 +184,11 @@
 
 /* Ambiente desfocado (HeroAmbience) com véu leve à esquerda para manter o texto legível. */
 .environment { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
-.environment::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,rgb(var(--color-paper) / 62%),rgb(var(--color-paper) / 30%) 50%,rgb(var(--color-paper) / 6%)); }
-:global(.dark) .environment::after { background:linear-gradient(90deg,rgb(var(--color-paper) / 90%),rgb(var(--color-paper) / 65%) 55%,rgb(var(--color-paper) / 35%)); }
+.environment::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,rgb(var(--color-paper) / 74%),rgb(var(--color-paper) / 44%) 50%,rgb(var(--color-paper) / 18%)); }
+:global(.dark) .environment::after { background:linear-gradient(90deg,rgb(var(--color-paper) / 92%),rgb(var(--color-paper) / 78%) 55%,rgb(var(--color-paper) / 54%)); }
 .hero::after { z-index:0; background:none; }
-@media(max-width:767px) { .environment::after { background:rgb(var(--color-paper) / 55%); } }
+@media(max-width:767px) {
+  .imageBackdrop { inset:-14px; background-position:62% center; opacity:.34; }
+  :global(.dark) .imageBackdrop { opacity:.16; }
+  .environment::after { background:rgb(var(--color-paper) / 68%); }
+}

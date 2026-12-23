@@ -1,6 +1,6 @@
 export const lauraPerlsContent = {
   meta: {
-    title: "Laura Perls — Memória Viva | Instituto Figura Viva",
+    title: "Laura Perls — Memória Viva",
     description:
       "Arquivo vivo de Laura Perls (Lore Posner), cofundadora da Gestalt-terapia. Uma homenagem ao rigor teórico, suporte e presença corporal.",
     updatedAt: "2026-02-10",

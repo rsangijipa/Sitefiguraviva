@@ -1,8 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
-import { Ambience } from './core/audio';
-import { Engine, type Quality } from './core/engine';
-import { REALISTIC_SCENES } from './registry';
-import type { CatalogEntry, RealisticId, RealisticState, SceneController, SceneHost, SelectionInfo } from './types';
+import { useEffect, useRef, useState } from "react";
+import { Ambience } from "./core/audio";
+import { Engine, type Quality } from "./core/engine";
+import { REALISTIC_SCENES } from "./registry";
+import type {
+  CatalogEntry,
+  RealisticId,
+  RealisticState,
+  SceneController,
+  SceneHost,
+  SelectionInfo,
+} from "./types";
 
 export interface RealisticApi {
   action(name: string): string | void;
@@ -31,8 +38,11 @@ interface Props {
 /** Hospeda uma cena realista: cria o motor, carrega a cena sob demanda e trata os gestos do ponteiro. */
 export function RealisticScene(props: Props) {
   const mount = useRef<HTMLDivElement>(null);
-  const [loading, setLoading] = useState<{ p: number; label: string } | null>({ p: 0, label: 'Preparando o ambiente' });
-  const [error, setError] = useState('');
+  const [loading, setLoading] = useState<{ p: number; label: string } | null>({
+    p: 0,
+    label: "Preparando o ambiente",
+  });
+  const [error, setError] = useState("");
   const latest = useRef(props);
   latest.current = props;
   const ctrlRef = useRef<SceneController | null>(null);
@@ -44,15 +54,18 @@ export function RealisticScene(props: Props) {
     let disposed = false;
     let engine: Engine;
     try {
-      engine = new Engine(el, { ...REALISTIC_SCENES[props.id].engine, quality: props.quality });
+      engine = new Engine(el, {
+        ...REALISTIC_SCENES[props.id].engine,
+        quality: props.quality,
+      });
     } catch {
-      setError('Não foi possível iniciar a visualização 3D neste navegador.');
+      setError("Não foi possível iniciar a visualização 3D neste navegador.");
       return;
     }
     const audio = new Ambience();
     audioRef.current = audio;
     audio.setVolume(latest.current.volume);
-    setLoading({ p: 0, label: 'Preparando o ambiente' });
+    setLoading({ p: 0, label: "Preparando o ambiente" });
     const host: SceneHost = {
       engine,
       audio,
@@ -80,7 +93,7 @@ export function RealisticScene(props: Props) {
         if (disposed) return;
         setLoading(null);
         try {
-          sessionStorage.removeItem('laboratorio:recarregou');
+          sessionStorage.removeItem("laboratorio:recarregou");
         } catch {
           /* sem sessionStorage */
         }
@@ -93,14 +106,20 @@ export function RealisticScene(props: Props) {
           setView: (i) => ctrl.views[i] && engine.setView(ctrl.views[i]),
           setAudio: (on) => audio.setEnabled(on),
           setVolume: (v) => audio.setVolume(v),
-          pieceAction: (id, action, value) => ctrl.pieceAction?.(id, action, value),
+          pieceAction: (id, action, value) =>
+            ctrl.pieceAction?.(id, action, value),
         };
       } catch (err) {
         // após uma nova versão (build), os pacotes antigos deixam de existir: recarrega uma vez
-        if (!disposed && /dynamically imported module|Importing a module script failed/i.test(String(err))) {
+        if (
+          !disposed &&
+          /dynamically imported module|Importing a module script failed/i.test(
+            String(err),
+          )
+        ) {
           try {
-            if (!sessionStorage.getItem('laboratorio:recarregou')) {
-              sessionStorage.setItem('laboratorio:recarregou', '1');
+            if (!sessionStorage.getItem("laboratorio:recarregou")) {
+              sessionStorage.setItem("laboratorio:recarregou", "1");
               location.reload();
               return;
             }
@@ -110,7 +129,9 @@ export function RealisticScene(props: Props) {
         }
         if (!disposed) {
           console.error(err);
-          setError('Não foi possível montar esta cena neste dispositivo. Tente a qualidade "Leve".');
+          setError(
+            'Não foi possível montar esta cena neste dispositivo. Tente a qualidade "Leve".',
+          );
         }
       }
     })();
@@ -142,7 +163,7 @@ export function RealisticScene(props: Props) {
       const now = performance.now();
       if (now - lastHover < 90) return;
       lastHover = now;
-      canvas.style.cursor = ctrl.hover?.(e) ? 'pointer' : 'grab';
+      canvas.style.cursor = ctrl.hover?.(e) ? "pointer" : "grab";
     };
     const onUp = (e: PointerEvent) => {
       const ctrl = ctrlRef.current;
@@ -150,22 +171,23 @@ export function RealisticScene(props: Props) {
       if (dragging) {
         dragging = false;
         engine.controls.enabled = true;
-        if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+        if (canvas.hasPointerCapture(e.pointerId))
+          canvas.releasePointerCapture(e.pointerId);
         ctrl.dragEnd?.(e);
         return;
       }
       if (Math.hypot(e.clientX - downX, e.clientY - downY) < 6) ctrl.click?.(e);
     };
-    canvas.addEventListener('pointerdown', onDown);
-    canvas.addEventListener('pointermove', onMove);
-    canvas.addEventListener('pointerup', onUp);
-    canvas.style.cursor = 'grab';
+    canvas.addEventListener("pointerdown", onDown);
+    canvas.addEventListener("pointermove", onMove);
+    canvas.addEventListener("pointerup", onUp);
+    canvas.style.cursor = "grab";
 
     return () => {
       disposed = true;
-      canvas.removeEventListener('pointerdown', onDown);
-      canvas.removeEventListener('pointermove', onMove);
-      canvas.removeEventListener('pointerup', onUp);
+      canvas.removeEventListener("pointerdown", onDown);
+      canvas.removeEventListener("pointermove", onMove);
+      canvas.removeEventListener("pointerup", onUp);
       ctrlRef.current?.dispose?.();
       ctrlRef.current = null;
       latest.current.apiRef.current = null;
@@ -173,12 +195,12 @@ export function RealisticScene(props: Props) {
       audioRef.current = null;
       engine.dispose();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.id, props.quality]);
 
   // estado externo (desfazer / recomeçar) → cena
   useEffect(() => {
     ctrlRef.current?.sync?.(props.state);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.state.pieces, props.state.sand]);
 
   useEffect(() => {
@@ -191,7 +213,11 @@ export function RealisticScene(props: Props) {
 
   return (
     <div className="realistic-host">
-      <div ref={mount} className="collection-scene" aria-label="Cena tridimensional realista e interativa. Use os gestos ao lado ou clique nos objetos." />
+      <div
+        ref={mount}
+        className="collection-scene"
+        aria-label="Cena tridimensional realista e interativa. Use os gestos ao lado ou clique nos objetos."
+      />
       {loading && !error && (
         <div className="realistic-loading" role="status" aria-live="polite">
           <div className="realistic-loading-ring" />

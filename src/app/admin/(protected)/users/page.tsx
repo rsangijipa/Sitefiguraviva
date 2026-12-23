@@ -9,7 +9,9 @@ import {
   Suspense,
   useMemo,
 } from "react";
+import { whatsAppUrl } from "@/lib/whatsapp";
 import { useSearchParams } from "next/navigation";
+import { EAD_ENABLED } from "@/config/ead";
 import {
   Search,
   User,
@@ -114,9 +116,10 @@ function UsersManagerClient() {
   const [activeTab, setActiveTab] = useState<
     "users" | "applications" | "enrollments" | "gamification"
   >(
-    ["users", "applications", "enrollments", "gamification"].includes(
-      initialTab,
-    )
+    EAD_ENABLED &&
+      ["users", "applications", "enrollments", "gamification"].includes(
+        initialTab,
+      )
       ? (initialTab as any)
       : "users",
   );
@@ -332,12 +335,15 @@ function UsersManagerClient() {
       addToast("Telefone não informado.", "error");
       return;
     }
-    const clean = phone.replace(/\D/g, "");
-    const formatted = clean.startsWith("55") ? clean : `55${clean}`;
-    const msg = encodeURIComponent(
-      `Olá ${name || ""}! Aqui é da equipe do Instituto Figura Viva sobre o curso ${courseTitle || ""}. Como podemos te ajudar?`,
+    const url = whatsAppUrl(
+      phone,
+      `Olá${name ? ` ${name}` : ""}! Aqui é da equipe do Instituto Figura Viva${courseTitle ? `, sobre o curso ${courseTitle}` : ""}. Como podemos te ajudar?`,
     );
-    window.open(`https://wa.me/${formatted}?text=${msg}`, "_blank");
+    if (!url) {
+      addToast("Telefone inválido. Confira o DDD e o número.", "error");
+      return;
+    }
+    window.open(url, "_blank", "noopener,noreferrer");
   };
 
   // User Actions
@@ -714,21 +720,24 @@ function UsersManagerClient() {
       <section className="flex flex-col gap-4 rounded-2xl border border-stone-200 bg-white p-5 shadow-xs md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-2xl sm:text-3xl font-serif font-bold text-primary">
-            Gestão de Pessoas
+            {EAD_ENABLED ? "Gestão de Pessoas" : "Contas de acesso"}
           </h1>
           <p className="text-stone-500 text-xs sm:text-sm mt-0.5">
-            Central 360° de alunos, usuários, permissões, matrículas e
-            gamificação.
+            {EAD_ENABLED
+              ? "Central 360° de alunos, usuários, permissões, matrículas e gamificação."
+              : "Quem pode entrar no painel. Quem se inscreve nos cursos aparece em Inscrições."}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="outline"
-            leftIcon={<Layers size={14} />}
-            onClick={() => setIsBatchOpen(true)}
-          >
-            Matrícula em Lote
-          </Button>
+          {EAD_ENABLED && (
+            <Button
+              variant="outline"
+              leftIcon={<Layers size={14} />}
+              onClick={() => setIsBatchOpen(true)}
+            >
+              Matrícula em Lote
+            </Button>
+          )}
           <Button
             variant="outline"
             leftIcon={<RefreshCcw size={14} />}
@@ -757,7 +766,9 @@ function UsersManagerClient() {
         </div>
         <div className="bg-white border border-stone-200 rounded-xl p-3.5 shadow-xs">
           <p className="text-[10px] uppercase tracking-widest text-stone-400 font-bold">
-            Alunos Ativos / Admins
+            {EAD_ENABLED
+              ? "Alunos Ativos / Admins"
+              : "Contas ativas / administradores"}
           </p>
           <p className="text-2xl font-bold text-emerald-700 mt-1">
             {activeCount}{" "}
@@ -766,69 +777,77 @@ function UsersManagerClient() {
             </span>
           </p>
         </div>
-        <div className="bg-white border border-stone-200 rounded-xl p-3.5 shadow-xs">
-          <p className="text-[10px] uppercase tracking-widest text-stone-400 font-bold">
-            Interessados (Leads)
-          </p>
-          <p className="text-2xl font-bold text-amber-700 mt-1">{leadsCount}</p>
-        </div>
-        <div className="bg-white border border-stone-200 rounded-xl p-3.5 shadow-xs">
-          <p className="text-[10px] uppercase tracking-widest text-stone-400 font-bold">
-            Matrículas Totais
-          </p>
-          <p className="text-2xl font-bold text-primary mt-1">
-            {enrollmentsCount}
-          </p>
-        </div>
+        {EAD_ENABLED && (
+          <>
+            <div className="bg-white border border-stone-200 rounded-xl p-3.5 shadow-xs">
+              <p className="text-[10px] uppercase tracking-widest text-stone-400 font-bold">
+                Interessados (Leads)
+              </p>
+              <p className="text-2xl font-bold text-amber-700 mt-1">
+                {leadsCount}
+              </p>
+            </div>
+            <div className="bg-white border border-stone-200 rounded-xl p-3.5 shadow-xs">
+              <p className="text-[10px] uppercase tracking-widest text-stone-400 font-bold">
+                Matrículas Totais
+              </p>
+              <p className="text-2xl font-bold text-primary mt-1">
+                {enrollmentsCount}
+              </p>
+            </div>
+          </>
+        )}
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex border-b border-stone-200 gap-1 overflow-x-auto text-sm font-semibold">
-        <button
-          type="button"
-          onClick={() => setActiveTab("users")}
-          className={`flex items-center gap-2 border-b-2 px-4 py-3 whitespace-nowrap transition-colors ${
-            activeTab === "users"
-              ? "border-primary text-primary font-bold"
-              : "border-transparent text-stone-500 hover:text-stone-800"
-          }`}
-        >
-          <Users size={16} /> Todas as Pessoas ({users.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("applications")}
-          className={`flex items-center gap-2 border-b-2 px-4 py-3 whitespace-nowrap transition-colors ${
-            activeTab === "applications"
-              ? "border-primary text-primary font-bold"
-              : "border-transparent text-stone-500 hover:text-stone-800"
-          }`}
-        >
-          <UserPlus size={16} /> Interessados / Leads ({applications.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("enrollments")}
-          className={`flex items-center gap-2 border-b-2 px-4 py-3 whitespace-nowrap transition-colors ${
-            activeTab === "enrollments"
-              ? "border-primary text-primary font-bold"
-              : "border-transparent text-stone-500 hover:text-stone-800"
-          }`}
-        >
-          <GraduationCap size={16} /> Matrículas ({allEnrollments.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("gamification")}
-          className={`flex items-center gap-2 border-b-2 px-4 py-3 whitespace-nowrap transition-colors ${
-            activeTab === "gamification"
-              ? "border-primary text-primary font-bold"
-              : "border-transparent text-stone-500 hover:text-stone-800"
-          }`}
-        >
-          <Trophy size={16} /> Gamificação & XP ({joinedGamification.length})
-        </button>
-      </div>
+      {EAD_ENABLED && (
+        <div className="flex border-b border-stone-200 gap-1 overflow-x-auto text-sm font-semibold">
+          <button
+            type="button"
+            onClick={() => setActiveTab("users")}
+            className={`flex items-center gap-2 border-b-2 px-4 py-3 whitespace-nowrap transition-colors ${
+              activeTab === "users"
+                ? "border-primary text-primary font-bold"
+                : "border-transparent text-stone-500 hover:text-stone-800"
+            }`}
+          >
+            <Users size={16} /> Todas as Pessoas ({users.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("applications")}
+            className={`flex items-center gap-2 border-b-2 px-4 py-3 whitespace-nowrap transition-colors ${
+              activeTab === "applications"
+                ? "border-primary text-primary font-bold"
+                : "border-transparent text-stone-500 hover:text-stone-800"
+            }`}
+          >
+            <UserPlus size={16} /> Interessados / Leads ({applications.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("enrollments")}
+            className={`flex items-center gap-2 border-b-2 px-4 py-3 whitespace-nowrap transition-colors ${
+              activeTab === "enrollments"
+                ? "border-primary text-primary font-bold"
+                : "border-transparent text-stone-500 hover:text-stone-800"
+            }`}
+          >
+            <GraduationCap size={16} /> Matrículas ({allEnrollments.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("gamification")}
+            className={`flex items-center gap-2 border-b-2 px-4 py-3 whitespace-nowrap transition-colors ${
+              activeTab === "gamification"
+                ? "border-primary text-primary font-bold"
+                : "border-transparent text-stone-500 hover:text-stone-800"
+            }`}
+          >
+            <Trophy size={16} /> Gamificação & XP ({joinedGamification.length})
+          </button>
+        </div>
+      )}
 
       {/* Search & Filters */}
       <div className="flex flex-col sm:flex-row gap-3 items-center justify-between bg-white p-3.5 rounded-xl border border-stone-200">
@@ -1360,47 +1379,51 @@ function UsersManagerClient() {
               >
                 <Shield size={14} /> Dados & Acesso
               </button>
-              <button
-                type="button"
-                onClick={() => setTab360("enrollments")}
-                aria-pressed={tab360 === "enrollments"}
-                aria-controls="user-sheet-content"
-                className={`flex items-center gap-1.5 px-3 py-2 border-b-2 transition-colors ${
-                  tab360 === "enrollments"
-                    ? "border-primary text-primary font-bold"
-                    : "border-transparent text-stone-400 hover:text-stone-700"
-                }`}
-              >
-                <GraduationCap size={14} /> Matrículas ({userEnrollments.length}
-                )
-              </button>
-              <button
-                type="button"
-                onClick={() => setTab360("applications")}
-                aria-pressed={tab360 === "applications"}
-                aria-controls="user-sheet-content"
-                className={`flex items-center gap-1.5 px-3 py-2 border-b-2 transition-colors ${
-                  tab360 === "applications"
-                    ? "border-primary text-primary font-bold"
-                    : "border-transparent text-stone-400 hover:text-stone-700"
-                }`}
-              >
-                <UserPlus size={14} /> Interesses ({user360Apps.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setTab360("gamification")}
-                aria-pressed={tab360 === "gamification"}
-                aria-controls="user-sheet-content"
-                className={`flex items-center gap-1.5 px-3 py-2 border-b-2 transition-colors ${
-                  tab360 === "gamification"
-                    ? "border-primary text-primary font-bold"
-                    : "border-transparent text-stone-400 hover:text-stone-700"
-                }`}
-              >
-                <Trophy size={14} /> Gamificação (
-                {user360Gamification?.totalXp || 0} XP)
-              </button>
+              {EAD_ENABLED && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setTab360("enrollments")}
+                    aria-pressed={tab360 === "enrollments"}
+                    aria-controls="user-sheet-content"
+                    className={`flex items-center gap-1.5 px-3 py-2 border-b-2 transition-colors ${
+                      tab360 === "enrollments"
+                        ? "border-primary text-primary font-bold"
+                        : "border-transparent text-stone-400 hover:text-stone-700"
+                    }`}
+                  >
+                    <GraduationCap size={14} /> Matrículas (
+                    {userEnrollments.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTab360("applications")}
+                    aria-pressed={tab360 === "applications"}
+                    aria-controls="user-sheet-content"
+                    className={`flex items-center gap-1.5 px-3 py-2 border-b-2 transition-colors ${
+                      tab360 === "applications"
+                        ? "border-primary text-primary font-bold"
+                        : "border-transparent text-stone-400 hover:text-stone-700"
+                    }`}
+                  >
+                    <UserPlus size={14} /> Interesses ({user360Apps.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTab360("gamification")}
+                    aria-pressed={tab360 === "gamification"}
+                    aria-controls="user-sheet-content"
+                    className={`flex items-center gap-1.5 px-3 py-2 border-b-2 transition-colors ${
+                      tab360 === "gamification"
+                        ? "border-primary text-primary font-bold"
+                        : "border-transparent text-stone-400 hover:text-stone-700"
+                    }`}
+                  >
+                    <Trophy size={14} /> Gamificação (
+                    {user360Gamification?.totalXp || 0} XP)
+                  </button>
+                </>
+              )}
             </nav>
 
             {/* Conteúdo da Ficha 360 por Aba */}

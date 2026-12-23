@@ -52,7 +52,7 @@ export default function CourseModal({
                 <span className="inline-block bg-gold/10 text-gold px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-[0.2em]">
                   {course.enrollmentOpen
                     ? "Inscrições abertas"
-                    : "Inscrições encerradas"}
+                    : "Inscrições fechadas"}
                 </span>
 
                 <div>

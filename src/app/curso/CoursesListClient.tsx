@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { Calendar, Clock, ArrowRight, History } from "lucide-react";
+import { EAD_ENABLED } from "@/config/ead";
+import { formatDurationLabel } from "@/features/courses/domain/duration-label";
 import { Card } from "@/components/ui/Card";
 import { CourseCover } from "@/components/courses/CourseCover";
 import { listPublishedContentPage } from "@/features/content/infrastructure/supabaseContentRepository";
@@ -43,7 +45,7 @@ function matchesFilter(course: any, filter: Filter): boolean {
 function EnrollmentBadge() {
   return (
     <div className="absolute left-4 top-4 rounded-full border border-igarape/30 bg-areia px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-igarape">
-      Matrículas abertas
+      {EAD_ENABLED ? "Matrículas abertas" : "Inscrições abertas"}
     </div>
   );
 }
@@ -56,9 +58,9 @@ function CourseMeta({ course }: { course: any }) {
           <Calendar size={12} /> {course.date}
         </span>
       )}
-      {course.durationLabel && (
+      {formatDurationLabel(course.durationLabel) && (
         <span className="flex items-center gap-1.5">
-          <Clock size={12} /> {course.durationLabel}
+          <Clock size={12} /> {formatDurationLabel(course.durationLabel)}
         </span>
       )}
     </div>

@@ -105,6 +105,8 @@ export interface CourseDoc {
     location?: string;
     format?: string | string[];
     introVideoUrl?: string;
+    /** Formulário externo de inscrição; vazio = formulário do site. */
+    enrollmentUrl?: string;
     mediators?: Mediator[];
     syllabus?: string[];
     intro?: string; // Short intro text
