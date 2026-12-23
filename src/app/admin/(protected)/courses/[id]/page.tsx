@@ -1,6 +1,7 @@
 import CourseEditorClient from "./CourseEditorClient";
 import { deepSafeSerialize } from "@/lib/utils";
 import { logger } from "@/lib/logger";
+import { loadSignupFields } from "@/features/operations/server/repository.server";
 import { getAdminCourse } from "@/features/courses/infrastructure/supabaseAdminCourseRepository.server";
 
 export const dynamic = "force-dynamic";
@@ -46,5 +47,12 @@ export default async function AdminCourseEditorPage({
 
   const serializedCourse = deepSafeSerialize(course);
 
-  return <CourseEditorClient initialCourse={serializedCourse} />;
+  const signupFields = (await loadSignupFields())[id] ?? [];
+
+  return (
+    <CourseEditorClient
+      initialCourse={serializedCourse}
+      signupFields={signupFields}
+    />
+  );
 }

@@ -8,7 +8,7 @@ jest.mock("@/infrastructure/supabase/server", () => ({
 import { createSupabaseAnonServerClient } from "@/infrastructure/supabase/server";
 import sitemap from "../sitemap";
 import robots from "../robots";
-const staticCount = 14 + resourceCatalog.filter(isPublicResource).length;
+const staticCount = 13 + resourceCatalog.filter(isPublicResource).length;
 const client = jest.mocked(createSupabaseAnonServerClient);
 describe("public discovery", () => {
   beforeEach(() => {

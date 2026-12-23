@@ -22,6 +22,7 @@ export interface Signup {
   profession: string | null;
   city: string | null;
   message: string | null;
+  answers?: { label: string; value: string }[];
   status: SignupStatus;
   adminNotes: string | null;
   source: "site" | "manual";

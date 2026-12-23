@@ -23,7 +23,6 @@ function revalidateCourse(courseId: string) {
   revalidatePath("/inscricao/[courseId]", "page");
   revalidatePath("/portal/courses");
   revalidatePath("/formacoes");
-  revalidatePath("/supervisao");
 }
 
 export async function validateCoursePublishable(courseId: string) {

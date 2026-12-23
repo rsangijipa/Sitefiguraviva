@@ -55,6 +55,8 @@ import CourseReleaseTab from "./tabs/CourseReleaseTab";
 import CourseCompletionTab from "./tabs/CourseCompletionTab";
 import { setCourseCommercialState } from "@/app/actions/admin-publishing";
 import { EAD_ENABLED } from "@/config/ead";
+import { FieldsEditor } from "@/features/operations/components/FieldsEditor";
+import type { SignupField } from "@/features/operations/domain/signup-fields";
 import { AdminPageShell } from "@/components/admin/AdminPageShell";
 import { FormShell, FormSection } from "@/components/admin/FormShell";
 
@@ -115,11 +117,11 @@ const ALL_TABS = [
   },
 ];
 
-// Com o EAD oculto, restam os dados da oferta e as configurações comerciais.
+// Com o EAD oculto, restam a oferta, os valores e o formulário de inscrição.
 const TABS = EAD_ENABLED
   ? ALL_TABS
-  : ALL_TABS.filter((tab) => tab.id === "info" || tab.id === "settings").map(
-      (tab) =>
+  : ALL_TABS.filter((tab) => tab.id === "info" || tab.id === "settings")
+      .map((tab) =>
         tab.id === "settings"
           ? {
               ...tab,
@@ -127,13 +129,22 @@ const TABS = EAD_ENABLED
               description: "Publicação, inscrições e valores",
             }
           : tab,
-    );
+      )
+      .concat({
+        id: "form",
+        label: "Formulário de inscrição",
+        icon: ClipboardCheck,
+        description: "Perguntas e opções que a pessoa responde",
+      });
 
 export default function CourseEditorClient({
   initialCourse,
+  signupFields = [],
 }: {
   initialCourse: CourseDoc;
+  signupFields?: SignupField[];
 }) {
+  const [questions, setQuestions] = useState(signupFields);
   const searchParams = useSearchParams();
   const router = useRouter();
   const { addToast } = useToast();
@@ -636,6 +647,13 @@ export default function CourseEditorClient({
               )}
               {activeTab === "community" && (
                 <CourseCommunityTab courseId={course.id} />
+              )}
+              {activeTab === "form" && (
+                <FieldsEditor
+                  courseId={course.id}
+                  items={questions}
+                  onChange={setQuestions}
+                />
               )}
               {activeTab === "settings" && (
                 <CourseSettingsTab

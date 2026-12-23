@@ -7,7 +7,6 @@ import {
   ClipboardCheck,
   ClipboardList,
   FileText,
-  Globe,
   Inbox,
   LayoutDashboard,
   Library,
@@ -89,8 +88,9 @@ export const ADMIN_NAVIGATION_GROUPS: AdminNavigationGroup[] = [
   {
     label: "Sistema",
     items: [
-      { icon: Users, label: "Contas de acesso", path: "/admin/users" },
-      { icon: Globe, label: "Google", path: "/admin/google" },
+      ...(EAD_ENABLED
+        ? [{ icon: Users, label: "Contas de acesso", path: "/admin/users" }]
+        : []),
       { icon: Activity, label: "Histórico do sistema", path: "/admin/logs" },
       { icon: Settings, label: "Configurações", path: "/admin/settings" },
     ],

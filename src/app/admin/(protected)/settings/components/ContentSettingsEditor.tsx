@@ -11,24 +11,27 @@ export default function ContentSettingsEditor({
   fields,
   value,
   onChange,
+  idPrefix = "",
 }: {
   fields: ContentField[];
   value: Record<string, any>;
   onChange: (value: Record<string, any>) => void;
+  /** Evita ids repetidos quando várias páginas aparecem juntas. */
+  idPrefix?: string;
 }) {
   return (
     <div className="space-y-6">
       {fields.map((field) => (
         <div key={field.key}>
           <label
-            htmlFor={field.key}
+            htmlFor={idPrefix + field.key}
             className="mb-2 block text-sm font-semibold text-primary"
           >
             {field.label}
           </label>
           {field.multiline ? (
             <textarea
-              id={field.key}
+              id={idPrefix + field.key}
               rows={field.key === "manifesto_body" ? 12 : 4}
               value={value[field.key] || ""}
               onChange={(e) =>
@@ -38,7 +41,7 @@ export default function ContentSettingsEditor({
             />
           ) : (
             <input
-              id={field.key}
+              id={idPrefix + field.key}
               value={value[field.key] || ""}
               onChange={(e) =>
                 onChange({ ...value, [field.key]: e.target.value })

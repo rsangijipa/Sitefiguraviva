@@ -18,6 +18,7 @@ export default function ResourcesPage() {
   return (
     <PublicSiteFrame>
       <PublicPageHero
+        id="recursos"
         eyebrow="Experiências"
         title="Experiências de aprendizagem"
         description="Experiências de percepção e pausa para explorar no seu ritmo."

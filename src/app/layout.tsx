@@ -107,6 +107,8 @@ import JsonLd from "@/components/system/JsonLd";
 import GoogleAnalytics from "@/components/system/GoogleAnalytics";
 import CookieConsent from "@/components/system/CookieConsent";
 import FloatingControls from "@/components/ui/FloatingControls";
+import { SiteContentProvider } from "@/features/public-site/content/SiteContentContext";
+import { getSiteContent } from "@/features/public-site/infrastructure/siteContent.server";
 import { THEME_INIT_SCRIPT } from "@/lib/theme-init.shared";
 
 export default async function RootLayout({
@@ -114,7 +116,10 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const contact = await getPublicContact();
+  const [contact, content] = await Promise.all([
+    getPublicContact(),
+    getSiteContent(),
+  ]);
   return (
     <html
       lang="pt-BR"
@@ -131,33 +136,35 @@ export default async function RootLayout({
         </a>
         <Providers>
           <PublicContactProvider value={contact}>
-            <JsonLd
-              data={{
-                "@context": "https://schema.org",
-                "@type": "Organization",
-                name: "Instituto Figura Viva",
-                url: siteOrigin,
-                logo: `${siteOrigin}/icon-512x512.png`,
-                sameAs: ["https://www.instagram.com/institutofiguraviva/"],
-                address: {
-                  "@type": "PostalAddress",
-                  addressLocality: "Ouro Preto do Oeste",
-                  addressRegion: "RO",
-                  addressCountry: "BR",
-                },
-              }}
-            />
-            <WebVitalsReporter />
-            <GoogleAnalytics />
-            <CookieConsent />
-            <main
-              id="main-content"
-              className="flex-1 w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-              tabIndex={-1}
-            >
-              <LenisProvider>{children}</LenisProvider>
-            </main>
-            <FloatingControls />
+            <SiteContentProvider value={content}>
+              <JsonLd
+                data={{
+                  "@context": "https://schema.org",
+                  "@type": "Organization",
+                  name: "Instituto Figura Viva",
+                  url: siteOrigin,
+                  logo: `${siteOrigin}/icon-512x512.png`,
+                  sameAs: ["https://www.instagram.com/institutofiguraviva/"],
+                  address: {
+                    "@type": "PostalAddress",
+                    addressLocality: "Ouro Preto do Oeste",
+                    addressRegion: "RO",
+                    addressCountry: "BR",
+                  },
+                }}
+              />
+              <WebVitalsReporter />
+              <GoogleAnalytics />
+              <CookieConsent />
+              <main
+                id="main-content"
+                className="flex-1 w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                tabIndex={-1}
+              >
+                <LenisProvider>{children}</LenisProvider>
+              </main>
+              <FloatingControls />
+            </SiteContentProvider>
           </PublicContactProvider>
         </Providers>
       </body>

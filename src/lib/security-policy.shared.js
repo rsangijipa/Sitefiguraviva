@@ -14,7 +14,7 @@ export function contentSecurityPolicy(nonce = null, development = false) {
       "media-src 'self' blob: data: https://*.supabase.co https://firebasestorage.googleapis.com https://storage.googleapis.com",
       "font-src 'self' data:",
       "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.behold.so https://w.behold.so https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://*.googleapis.com https://firebasestorage.googleapis.com https://*.sentry.io",
-      "frame-src 'self' https://www.youtube.com https://*.behold.so https://*.supabase.co",
+      "frame-src 'self' https://www.youtube.com https://www.google.com https://*.behold.so https://*.supabase.co",
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'",

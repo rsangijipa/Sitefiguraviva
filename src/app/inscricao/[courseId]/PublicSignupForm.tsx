@@ -10,14 +10,21 @@ import {
   submitPublicSignup,
   type PublicSignupField,
 } from "@/app/actions/public-signup";
+import type { SignupField } from "@/features/operations/domain/signup-fields";
+import SignupQuestion from "./SignupQuestion";
 
 export default function PublicSignupForm({
   courseId,
   courseTitle,
+  questions = [],
 }: {
   courseId: string;
   courseTitle: string;
+  questions?: SignupField[];
 }) {
+  const [questionErrors, setQuestionErrors] = useState<Record<string, string>>(
+    {},
+  );
   const contact = usePublicContact();
   const form = useRef<HTMLFormElement>(null);
   const [sending, setSending] = useState(false);
@@ -39,6 +46,7 @@ export default function PublicSignupForm({
     setSending(true);
     setError("");
     setFields({});
+    setQuestionErrors({});
     try {
       const result = await submitPublicSignup({
         courseId,
@@ -50,6 +58,18 @@ export default function PublicSignupForm({
         message: text("message"),
         consent: (data.get("consent") === "on") as true,
         website: text("website"),
+        answers: Object.fromEntries(
+          questions.map((question) => [
+            question.id,
+            data
+              .getAll(`q-${question.id}`)
+              .map(String)
+              // "Outro" é substituído pelo texto digitado ao lado.
+              .map((value) =>
+                value === "__outro__" ? text(`q-${question.id}-outro`) : value,
+              ),
+          ]),
+        ),
       });
       if (result.success) {
         setSent(true);
@@ -57,6 +77,12 @@ export default function PublicSignupForm({
       }
       setError(result.error ?? "Não foi possível enviar.");
       setFields(result.fields ?? {});
+      setQuestionErrors(result.questions ?? {});
+      const missed = Object.keys(result.questions ?? {})[0];
+      if (missed)
+        form.current
+          ?.querySelector<HTMLElement>(`[name="q-${missed}"]`)
+          ?.focus();
       const first = Object.keys(result.fields ?? {})[0];
       if (first)
         form.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
@@ -144,31 +170,43 @@ export default function PublicSignupForm({
           maxLength={254}
           error={fields.email}
         />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Input
-            name="profession"
-            label="Profissão (opcional)"
-            autoComplete="organization-title"
-            maxLength={200}
-            error={fields.profession}
+        {questions.map((question) => (
+          <SignupQuestion
+            key={question.id}
+            field={question}
+            error={questionErrors[question.id]}
           />
-          <Input
-            name="city"
-            label="Cidade (opcional)"
-            autoComplete="address-level2"
-            maxLength={200}
-            error={fields.city}
-          />
-        </div>
-        <label className="block text-sm font-bold text-text">
-          Alguma dúvida ou observação? (opcional)
-          <textarea
-            name="message"
-            rows={3}
-            maxLength={2000}
-            className="mt-1 block w-full rounded-md border border-border bg-paper p-3 text-base font-normal text-text focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/15"
-          />
-        </label>
+        ))}
+        {/* Curso com perguntas próprias dispensa os campos genéricos. */}
+        {!questions.length && (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
+                name="profession"
+                label="Profissão (opcional)"
+                autoComplete="organization-title"
+                maxLength={200}
+                error={fields.profession}
+              />
+              <Input
+                name="city"
+                label="Cidade (opcional)"
+                autoComplete="address-level2"
+                maxLength={200}
+                error={fields.city}
+              />
+            </div>
+            <label className="block text-sm font-bold text-text">
+              Alguma dúvida ou observação? (opcional)
+              <textarea
+                name="message"
+                rows={3}
+                maxLength={2000}
+                className="mt-1 block w-full rounded-md border border-border bg-paper p-3 text-base font-normal text-text focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/15"
+              />
+            </label>
+          </>
+        )}
         <div className="absolute -left-[9999px]" aria-hidden="true">
           <label>
             Não preencha

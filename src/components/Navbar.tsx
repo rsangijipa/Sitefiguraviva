@@ -27,10 +27,9 @@ import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 
 const NAV_ICONS: Record<string, LucideIcon> = {
-  Supervisão: Users,
   Instituto: Users,
   "Laura Perls": Heart,
-  Formações: Award,
+  "Formações e supervisão": Award,
   Recursos: Sparkles,
   Biblioteca: BookOpen,
   Galeria: ImageIcon,
@@ -39,8 +38,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
 
 const DESKTOP_NAVIGATION = [
   { label: "Instituto", items: ["Instituto", "Fundadora", "Laura Perls"] },
-  { label: "Formações", href: "/formacoes" },
-  { label: "Supervisão", href: "/supervisao" },
+  { label: "Formações e supervisão", href: "/formacoes" },
   { label: "Acervo", items: ["Biblioteca", "Estante", "Galeria"] },
   { label: "Conteúdos", items: ["Blog", "Recursos"] },
 ] as const;

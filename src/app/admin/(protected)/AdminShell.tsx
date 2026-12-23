@@ -104,7 +104,9 @@ export default function AdminShell({
   const { data: founder } = useFounderSettings();
   const [hiddenGroups, setHiddenGroups] = useState<string[]>([]);
   const [imageError, setImageError] = useState(false);
-  useEffect(() => setImageError(false), [founder?.image]);
+  // A foto do perfil vale; sem ela, o retrato da fundadora.
+  const avatar = user?.photoURL || founder?.image;
+  useEffect(() => setImageError(false), [avatar]);
   const { addToast } = useToast();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -404,12 +406,8 @@ export default function AdminShell({
             title="Configurações"
           >
             <span className={styles.avatar}>
-              {founder?.image && !imageError ? (
-                <img
-                  src={founder.image}
-                  alt=""
-                  onError={() => setImageError(true)}
-                />
+              {avatar && !imageError ? (
+                <img src={avatar} alt="" onError={() => setImageError(true)} />
               ) : (
                 user?.displayName?.[0]?.toUpperCase() || "A"
               )}

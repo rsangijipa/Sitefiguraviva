@@ -95,7 +95,7 @@ export function PaymentAccounts({
   return (
     <AdminPageShell
       title="Pagamentos dos inscritos"
-      description="Veja quem pagou cada parcela e marque os pagamentos conforme receber. O que você marca aqui aparece também no Financeiro."
+      description="Veja quem pagou cada parcela e marque os pagamentos conforme receber. O que você marca aqui aparece também no Caixa."
     >
       {waiting > 0 && (
         <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">

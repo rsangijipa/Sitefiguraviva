@@ -7,6 +7,7 @@ import { EAD_ENABLED } from "@/config/ead";
 import { isCoursePast } from "@/features/courses/domain/course-timeline";
 import { formatDurationLabel } from "@/features/courses/domain/duration-label";
 import PublicSignupForm from "./PublicSignupForm";
+import { loadSignupFields } from "@/features/operations/server/repository.server";
 import EnrollmentStepper from "./EnrollmentStepper";
 import PageShell from "@/components/ui/PageShell";
 import { getPublishedCourseByField } from "@/features/content/infrastructure/supabaseContentRepository";
@@ -131,6 +132,9 @@ export default async function EnrollmentPage({
     uid,
   };
 
+  const questions = EAD_ENABLED
+    ? []
+    : ((await loadSignupFields())[courseId] ?? []);
   const courseCover =
     course.coverImage || course.coverImageUrl || course.imageUrl || null;
 
@@ -302,7 +306,11 @@ export default async function EnrollmentPage({
           {EAD_ENABLED ? (
             <EnrollmentStepper courseId={courseId} initialData={initialData} />
           ) : (
-            <PublicSignupForm courseId={courseId} courseTitle={course.title} />
+            <PublicSignupForm
+              courseId={courseId}
+              courseTitle={course.title}
+              questions={questions}
+            />
           )}
         </div>
       </div>

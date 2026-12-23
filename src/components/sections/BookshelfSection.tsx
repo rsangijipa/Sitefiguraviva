@@ -1,7 +1,14 @@
 "use client";
 import { useMemo, useState } from "react";
 import PublicPageHero from "@/features/public-site/components/PublicPageHero";
-import { ArrowDown, ArrowUpRight, Search, X, BookOpen, Sparkles } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUpRight,
+  Search,
+  X,
+  BookOpen,
+  Sparkles,
+} from "lucide-react";
 import BookCover from "./bookshelf/BookCover";
 import BookDetails from "./bookshelf/BookDetails";
 import styles from "./bookshelf/Bookshelf.module.css";
@@ -60,6 +67,7 @@ export default function BookshelfSection({
   return (
     <div className={styles.page}>
       <PublicPageHero
+        id="estante"
         eyebrow="Leituras"
         title="Uma estante de encontros"
         description="Livros que atravessam a clínica, acompanham a formação e ampliam nossos modos de estar no mundo."
@@ -144,7 +152,11 @@ export default function BookshelfSection({
               {/* Barra de pesquisa normal à frente da nossa estante */}
               <div className={styles.searchBarWrap}>
                 <label className={styles.searchBarNormal}>
-                  <Search size={18} aria-hidden="true" className={styles.searchIcon} />
+                  <Search
+                    size={18}
+                    aria-hidden="true"
+                    className={styles.searchIcon}
+                  />
                   <input
                     type="search"
                     value={query}
@@ -168,7 +180,7 @@ export default function BookshelfSection({
             </div>
 
             {/* Categorias */}
-            {(
+            {
               <div
                 className={styles.filters}
                 role="group"
@@ -194,7 +206,7 @@ export default function BookshelfSection({
                   </button>
                 ))}
               </div>
-            )}
+            }
           </div>
 
           <p
@@ -218,7 +230,10 @@ export default function BookshelfSection({
                 {/* Lado esquerdo da estante */}
                 <div className={styles.shelfPillarLeft} aria-hidden="true" />
 
-                <ul className={styles.shelvesGrid} aria-label="Livros da estante">
+                <ul
+                  className={styles.shelvesGrid}
+                  aria-label="Livros da estante"
+                >
                   {filtered.map((book) => (
                     <li key={book.id} className={styles.bookItem}>
                       <div className={styles.bookStage}>

@@ -9,6 +9,8 @@ import {
   RateLimitPresets,
 } from "@/lib/rateLimit";
 import { toWhatsAppNumber } from "@/lib/whatsapp";
+import { collectAnswers } from "@/features/operations/domain/signup-fields";
+import { loadSignupFields } from "@/features/operations/server/repository.server";
 
 const optional = (max: number) =>
   z.string().trim().max(max, "Texto longo demais.").default("");
@@ -36,6 +38,12 @@ const signupSchema = z.object({
   consent: z.literal(true, {
     error: "Para enviar, autorize o uso dos seus dados para a inscrição.",
   }),
+  answers: z
+    .record(
+      z.string().max(40),
+      z.union([z.string().max(2500), z.array(z.string().max(300)).max(30)]),
+    )
+    .default({}),
   // Campo invisível: só robôs preenchem.
   website: z.string().max(500).optional(),
 });
@@ -46,6 +54,8 @@ export interface PublicSignupResult {
   success: boolean;
   error?: string;
   fields?: Partial<Record<PublicSignupField, string>>;
+  /** Erros das perguntas extras, pela identificação da pergunta. */
+  questions?: Record<string, string>;
 }
 
 const UNAVAILABLE =
@@ -80,6 +90,15 @@ export async function submitPublicSignup(
           "Muitos envios em sequência. Aguarde alguns minutos e tente de novo.",
       };
 
+    const questions = (await loadSignupFields())[data.courseId] ?? [];
+    const { answers, errors } = collectAnswers(questions, data.answers);
+    if (Object.keys(errors).length)
+      return {
+        success: false,
+        error: "Confira os campos destacados.",
+        questions: errors,
+      };
+
     const { error } = await createSupabaseServiceClient().rpc(
       "submit_course_signup",
       {
@@ -90,6 +109,7 @@ export async function submitPublicSignup(
         p_profession: data.profession,
         p_city: data.city,
         p_message: data.message,
+        ...(answers.length ? { p_answers: answers } : {}),
       },
     );
     if (error?.message === "Enrollment closed")

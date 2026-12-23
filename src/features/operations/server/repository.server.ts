@@ -8,6 +8,7 @@ import { readCourseAgenda } from "@/features/courses/domain/course-agenda";
 import { todayInBrazil } from "@/features/courses/domain/course-timeline";
 import { addDays } from "../domain/finance";
 import { buildContactList, type MessageLogEntry } from "../domain/messages";
+import { signupFieldsSchema, type SignupField } from "../domain/signup-fields";
 import type { Charge, Expense, MessageTemplate, Signup } from "../domain/types";
 
 const PAGE = 1000;
@@ -41,6 +42,7 @@ const mapSignup = (row: CourseSignupRow): Signup => ({
   profession: row.profession,
   city: row.city,
   message: row.message,
+  answers: row.answers ?? [],
   status: row.status,
   adminNotes: row.admin_notes,
   source: row.source,
@@ -192,4 +194,29 @@ export async function loadDailyOverview() {
       today,
     }),
   };
+}
+
+/**
+ * Perguntas extras por curso. Fica fora das demais leituras: sem a coluna no
+ * banco (migração pendente), o formulário segue só com os campos fixos.
+ */
+export async function loadSignupFields(): Promise<
+  Record<string, SignupField[]>
+> {
+  try {
+    const { data, error } = await createSupabaseServiceClient()
+      .from("courses")
+      .select("id, signup_fields");
+    if (error) return {};
+    return Object.fromEntries(
+      (data as unknown as { id: string; signup_fields: unknown }[]).map(
+        (row) => [
+          row.id,
+          signupFieldsSchema.safeParse(row.signup_fields).data ?? [],
+        ],
+      ),
+    );
+  } catch {
+    return {};
+  }
 }

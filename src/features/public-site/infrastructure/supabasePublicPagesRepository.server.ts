@@ -13,7 +13,10 @@ export type PublicPageKey =
   | "team"
   | "legal"
   | "config"
-  | "home";
+  | "home"
+  | "texts"
+  | "images"
+  | "partners";
 
 export async function getPublicPage<T extends object>(
   key: PublicPageKey,

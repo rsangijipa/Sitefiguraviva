@@ -1,3 +1,4 @@
+import { useSiteContent } from "@/features/public-site/content/SiteContentContext";
 import { DEFAULT_HOME, type HomeSettings } from "@/lib/site-content";
 import { DEFAULT_CONFIG, type ConfigSettings } from "@/lib/siteSettings";
 import { ArrowRight, Sparkles } from "lucide-react";
@@ -12,6 +13,7 @@ export default function HeroSection({
   content?: HomeSettings;
   config?: ConfigSettings;
 }) {
+  const { images } = useSiteContent();
   const whatsappNumber = (config.whatsappNumber || "").replace(/\D/g, "");
   const hasShortTitle =
     content.heroTitle.trim().toLocaleLowerCase("pt-BR") ===
@@ -23,7 +25,11 @@ export default function HeroSection({
 
   return (
     <header className={`fv-bg fv-bg-hero ${styles.hero}`} data-home-hero>
-      <div className={styles.imageBackdrop} aria-hidden="true" />
+      <div
+        className={styles.imageBackdrop}
+        style={{ backgroundImage: `url("${images.home}")` }}
+        aria-hidden="true"
+      />
       <div className={styles.layout}>
         <div className={styles.copy}>
           <h1 className="font-serif font-bold text-primary mb-6 text-balance tracking-tight leading-[1.08] text-[clamp(1.85rem,3.8vw,2.9rem)] max-w-[22ch]">

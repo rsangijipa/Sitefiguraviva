@@ -201,6 +201,7 @@ export default function GalleryClient({
       <Navbar />
 
       <PublicPageHero
+        id="galeria"
         eyebrow="Confluência"
         title="Galeria de imagens"
         description="Um registro visual dos encontros, vivências e da beleza que floresce no Instituto Figura Viva."

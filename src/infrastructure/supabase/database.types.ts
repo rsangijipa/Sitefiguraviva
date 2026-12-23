@@ -37,6 +37,7 @@ export type CourseSignupRow = {
   profession: string | null;
   city: string | null;
   message: string | null;
+  answers?: { label: string; value: string }[];
   status: "nova" | "em_contato" | "confirmada" | "cancelada";
   admin_notes: string | null;
   source: "site" | "manual";
@@ -1150,6 +1151,7 @@ export interface Database {
           p_profession: string;
           p_city: string;
           p_message: string;
+          p_answers?: { label: string; value: string }[];
         };
         Returns: undefined;
       };

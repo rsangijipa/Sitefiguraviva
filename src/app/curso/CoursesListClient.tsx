@@ -22,6 +22,7 @@ const FILTERS = [
   "Formação",
   "Grupo de estudos",
   "Vivência",
+  "Supervisão",
   "Online",
   "Presencial",
 ] as const;
@@ -39,7 +40,10 @@ function matchesFilter(course: any, filter: Filter): boolean {
     .filter(Boolean)
     .join(" ")
     .toLowerCase();
-  return haystack.includes(filter.toLowerCase());
+  // Grupos de supervisão nem sempre têm a categoria preenchida.
+  const text =
+    filter === "Supervisão" ? `${haystack} ${course.title ?? ""}` : haystack;
+  return text.toLowerCase().includes(filter.toLowerCase());
 }
 
 function EnrollmentBadge() {

@@ -61,7 +61,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/instituto/laura-perls",
     "/estante",
     "/formacoes",
-    "/supervisao",
     "/recursos",
     ...resourceCatalog
       .filter(isPublicResource)

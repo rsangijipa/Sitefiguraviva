@@ -6,6 +6,7 @@ import { requireAdmin } from "@/lib/auth/server";
 import { createSupabaseServiceClient } from "@/infrastructure/supabase/server";
 import { logAudit } from "@/lib/audit";
 import { toWhatsAppNumber } from "@/lib/whatsapp";
+import { signupFieldsSchema } from "@/features/operations/domain/signup-fields";
 import {
   buildInstallments,
   isCivilDate,
@@ -98,7 +99,6 @@ async function run(
     "/admin/inscricoes",
     "/admin/financeiro",
     "/admin/mensagens",
-    "/admin/users",
   ])
     revalidatePath(path);
   return { success: true };
@@ -491,6 +491,25 @@ export async function registerMessageOpened(input: z.infer<typeof logSchema>) {
           .eq("status", "nova");
         check(moved.error);
       }
+    },
+  );
+}
+
+export async function saveSignupFields(courseId: string, fields: unknown) {
+  return run(
+    "SIGNUP_FIELDS_SAVED",
+    { collection: "courses", id: courseId },
+    async () => {
+      const { error } = await db()
+        .from("courses")
+        .update({ signup_fields: signupFieldsSchema.parse(fields) } as never)
+        .eq("id", z.string().min(1).max(200).parse(courseId));
+      // Coluna inexistente: a atualização do banco ainda não foi aplicada.
+      if (error?.code === "42703" || error?.code === "PGRST204")
+        throw new OperationError(
+          "O banco ainda não foi atualizado para guardar perguntas.",
+        );
+      check(error);
     },
   );
 }

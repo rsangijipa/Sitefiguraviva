@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { MessageCircle, Plus } from "lucide-react";
 import { AdminPageShell } from "@/components/admin/AdminPageShell";
 import { Button } from "@/components/ui/Button";
@@ -65,12 +66,19 @@ export function SignupsClient({
   templates: MessageTemplate[];
   today: string;
 }) {
+  const [viewingId, setViewingId] = useState<string | null>(null);
   const [filter, setFilter] = useState<SignupStatus | "abertas">("abertas");
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState<Open | null>(null);
   const [adding, setAdding] = useState(false);
   const { pending, run } = useOperation();
   const close = () => setOpen(null);
+  // Pelo id: depois de salvar, a janela mostra os dados já atualizados.
+  const viewing = signups.find((signup) => signup.id === viewingId);
+  const act = (kind: Open["kind"], signup: Signup) => {
+    setViewingId(null);
+    setOpen({ kind, signup });
+  };
 
   const matches = (signup: Signup, value: typeof filter) =>
     value === "abertas"
@@ -126,108 +134,146 @@ export function SignupsClient({
             : "Nenhuma inscrição nesta situação."}
         </Empty>
       ) : (
-        <ul className="space-y-3">
+        <ul className="space-y-2">
           {visible.map((signup) => (
             <li
               key={signup.id}
-              className="rounded-2xl border border-stone-200 bg-white p-4 sm:p-5"
+              className="flex flex-wrap items-center gap-3 rounded-xl border border-stone-200 bg-white px-4 py-2"
             >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h2 className="text-lg font-bold text-stone-800 break-words">
-                    {signup.fullName}
-                  </h2>
-                  <p className="text-sm font-semibold text-primary break-words">
-                    {signup.courseTitle}
-                  </p>
-                </div>
-                <Pill tone={TONE[signup.status]}>
-                  {SIGNUP_STATUS_LABEL[signup.status]}
-                </Pill>
-              </div>
-              <p className="mt-2 text-sm text-stone-700 break-words">
-                {[
-                  formatPhone(signup.phone),
-                  signup.email,
-                  signup.profession,
-                  signup.city,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-              {signup.message && (
-                <p className="mt-2 whitespace-pre-wrap break-words rounded-lg bg-stone-100 p-3 text-sm text-stone-700">
-                  {signup.message}
+              <div className="min-w-0 flex-1">
+                <h2 className="truncate text-base font-bold text-stone-800">
+                  {signup.fullName}
+                </h2>
+                <p className="truncate text-xs font-semibold text-primary">
+                  {signup.courseTitle}
                 </p>
-              )}
-              {signup.adminNotes && (
-                <p className="mt-2 whitespace-pre-wrap break-words text-sm text-stone-700">
-                  <strong>Anotação:</strong> {signup.adminNotes}
-                </p>
-              )}
-              <p className="mt-2 text-xs text-stone-600">
-                {signup.source === "manual" ? "Adicionada" : "Recebida"} em{" "}
-                {new Date(signup.createdAt).toLocaleString("pt-BR", {
-                  dateStyle: "short",
-                  timeStyle: "short",
-                  timeZone: "America/Sao_Paulo",
-                })}
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {(signup.status === "nova" ||
-                  signup.status === "em_contato") && (
-                  <Button onClick={() => setOpen({ kind: "confirm", signup })}>
-                    Confirmar inscrição
-                  </Button>
-                )}
-                {signup.status !== "cancelada" && (
-                  <Button
-                    variant="outline"
-                    leftIcon={<MessageCircle size={16} />}
-                    onClick={() => setOpen({ kind: "message", signup })}
-                  >
-                    WhatsApp
-                  </Button>
-                )}
-                <Button
-                  variant="ghost"
-                  onClick={() => setOpen({ kind: "notes", signup })}
-                >
-                  Anotar
-                </Button>
-                {signup.status !== "cancelada" ? (
-                  <Button
-                    variant="ghost"
-                    onClick={() => setOpen({ kind: "cancel", signup })}
-                  >
-                    Cancelar inscrição
-                  </Button>
-                ) : (
-                  <>
-                    <Button
-                      variant="ghost"
-                      isLoading={pending}
-                      onClick={() =>
-                        run(
-                          () => changeSignupStatus(signup.id, "em_contato"),
-                          "Inscrição reaberta.",
-                        )
-                      }
-                    >
-                      Reabrir
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      onClick={() => setOpen({ kind: "delete", signup })}
-                    >
-                      Excluir dados
-                    </Button>
-                  </>
-                )}
               </div>
+              <Pill tone={TONE[signup.status]}>
+                {SIGNUP_STATUS_LABEL[signup.status]}
+              </Pill>
+              <Button
+                variant="outline"
+                aria-label={`Abrir inscrição de ${signup.fullName}`}
+                onClick={() => setViewingId(signup.id)}
+              >
+                Abrir
+              </Button>
             </li>
           ))}
         </ul>
+      )}
+
+      {viewing && (
+        <Dialog
+          title={viewing.fullName}
+          description={viewing.courseTitle}
+          onClose={() => setViewingId(null)}
+        >
+          <Pill tone={TONE[viewing.status]}>
+            {SIGNUP_STATUS_LABEL[viewing.status]}
+          </Pill>
+          <p className="break-words text-sm text-stone-700">
+            {[
+              formatPhone(viewing.phone),
+              viewing.email,
+              viewing.profession,
+              viewing.city,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+          <p className="text-xs text-stone-600">
+            {viewing.source === "manual" ? "Adicionada" : "Recebida"} em{" "}
+            {new Date(viewing.createdAt).toLocaleString("pt-BR", {
+              dateStyle: "short",
+              timeStyle: "short",
+              timeZone: "America/Sao_Paulo",
+            })}
+          </p>
+          {viewing.message && (
+            <p className="whitespace-pre-wrap break-words rounded-lg bg-stone-100 p-3 text-sm text-stone-700">
+              {viewing.message}
+            </p>
+          )}
+          <section>
+            <h3 className="text-sm font-bold text-stone-800">
+              Respostas do formulário
+            </h3>
+            {viewing.answers?.length ? (
+              <dl className="mt-2 space-y-2 text-sm text-stone-700">
+                {viewing.answers.map((answer, index) => (
+                  <div key={index}>
+                    <dt className="break-words font-semibold">
+                      {answer.label}
+                    </dt>
+                    <dd className="whitespace-pre-wrap break-words">
+                      {answer.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p className="mt-1 text-sm text-stone-600">
+                Sem respostas extras.
+              </p>
+            )}
+            {viewing.courseId && (
+              <Link
+                href={`/admin/courses/${viewing.courseId}?tab=form`}
+                className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary underline"
+              >
+                Editar as perguntas deste curso
+              </Link>
+            )}
+          </section>
+          {viewing.adminNotes && (
+            <p className="whitespace-pre-wrap break-words text-sm text-stone-700">
+              <strong>Anotação:</strong> {viewing.adminNotes}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {(viewing.status === "nova" || viewing.status === "em_contato") && (
+              <Button onClick={() => act("confirm", viewing)}>
+                Confirmar inscrição
+              </Button>
+            )}
+            {viewing.status !== "cancelada" && (
+              <Button
+                variant="outline"
+                leftIcon={<MessageCircle size={16} />}
+                onClick={() => act("message", viewing)}
+              >
+                WhatsApp
+              </Button>
+            )}
+            <Button variant="ghost" onClick={() => act("notes", viewing)}>
+              Anotar
+            </Button>
+            {viewing.status !== "cancelada" ? (
+              <Button variant="ghost" onClick={() => act("cancel", viewing)}>
+                Cancelar inscrição
+              </Button>
+            ) : (
+              <>
+                <Button
+                  variant="ghost"
+                  isLoading={pending}
+                  onClick={() =>
+                    run(
+                      () => changeSignupStatus(viewing.id, "em_contato"),
+                      "Inscrição reaberta.",
+                    )
+                  }
+                >
+                  Reabrir
+                </Button>
+                <Button variant="ghost" onClick={() => act("delete", viewing)}>
+                  Excluir dados
+                </Button>
+              </>
+            )}
+          </div>
+        </Dialog>
       )}
 
       {adding && (
