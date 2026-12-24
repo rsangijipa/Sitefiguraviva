@@ -29,7 +29,7 @@ export async function updateLessonBlocksAction(
   try {
     await saveLessonContent(courseId, moduleId, lessonId, blocks);
     // Revalidate the builder page and the student course page
-    revalidatePath(`/admin/courses/${courseId}/builder`);
+    revalidatePath(`/admin/courses/${courseId}`);
     revalidatePath(`/portal/course/${courseId}`);
     return { success: true };
   } catch {
