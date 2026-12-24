@@ -30,14 +30,12 @@ const row = {
 };
 beforeEach(() => {
   jest.clearAllMocks();
-  jest
-    .mocked(verifySession)
-    .mockResolvedValue({
-      uid: "admin",
-      isActive: true,
-      isAdmin: true,
-      isStaff: true,
-    });
+  jest.mocked(verifySession).mockResolvedValue({
+    uid: "admin",
+    isActive: true,
+    isAdmin: true,
+    isStaff: true,
+  });
   jest.mocked(createSupabaseServiceClient).mockReturnValue({ from } as never);
 });
 
@@ -76,6 +74,9 @@ it("filters before pagination and maps Supabase submissions and profiles for the
     pageSize: 1,
   });
   expect(submissions.eq).toHaveBeenCalledWith("status", "submitted");
+  expect(submissions.order).toHaveBeenCalledWith("created_at", {
+    ascending: false,
+  });
   expect(submissions.limit).toHaveBeenCalledWith(2);
   expect(result).toMatchObject({
     hasMore: true,
@@ -92,15 +93,24 @@ it("filters before pagination and maps Supabase submissions and profiles for the
   });
 });
 
+it("orders the paginated queue by the requested server column", async () => {
+  const submissions = createSupabaseChainMock({ data: [row] });
+  from.mockImplementation((table: string) =>
+    table === "profiles" ? createSupabaseChainMock({ data: [] }) : submissions,
+  );
+  await readSubmissionsPage({ sortBy: "date", sortDir: "asc" });
+  expect(submissions.order).toHaveBeenCalledWith("submitted_at", {
+    ascending: true,
+  });
+});
+
 it("limits tutor queues and metrics to assigned courses", async () => {
-  jest
-    .mocked(verifySession)
-    .mockResolvedValue({
-      uid: "tutor",
-      isActive: true,
-      isAdmin: false,
-      isStaff: true,
-    });
+  jest.mocked(verifySession).mockResolvedValue({
+    uid: "tutor",
+    isActive: true,
+    isAdmin: false,
+    isStaff: true,
+  });
   const courses = createSupabaseChainMock({
     data: [
       { id: "course-a", team: { tutor: { role: "tutor" } } },
@@ -118,14 +128,12 @@ it("limits tutor queues and metrics to assigned courses", async () => {
 });
 
 it("returns no detail for an unauthorized course and never fetches the student profile or answer key", async () => {
-  jest
-    .mocked(verifySession)
-    .mockResolvedValue({
-      uid: "tutor",
-      isActive: true,
-      isAdmin: false,
-      isStaff: true,
-    });
+  jest.mocked(verifySession).mockResolvedValue({
+    uid: "tutor",
+    isActive: true,
+    isAdmin: false,
+    isStaff: true,
+  });
   const courses = createSupabaseChainMock({
     data: [{ id: "course-a", team: { tutor: { role: "tutor" } } }],
   });
