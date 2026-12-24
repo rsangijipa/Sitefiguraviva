@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { isSafeInternalPath } from "@/lib/auth/protected-routes";
 import { motion } from "framer-motion";
 // import { useApp } from '@/context/AppContext';
 import { useToast } from "@/context/ToastContext";
@@ -12,11 +13,17 @@ import { useAuth } from "@/context/AuthContext";
 import { ensureUserProfileAction } from "@/app/actions/auth";
 import { createSupabaseBrowserClient } from "@/infrastructure/supabase/client";
 
-export default function AdminLogin() {
+function AdminLoginForm() {
   const [loading, setLoading] = useState(false);
   const { user, isAdmin, loading: authLoading, signOut, signIn } = useAuth();
   const { addToast } = useToast();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const requestedNext = searchParams.get("next");
+  const nextPath =
+    isSafeInternalPath(requestedNext) && requestedNext.startsWith("/admin")
+      ? requestedNext
+      : "/admin";
 
   const isAuthenticated = !!user;
   const isUserAdmin = isAdmin;
@@ -24,12 +31,12 @@ export default function AdminLogin() {
   // Auto-redirect to dashboard if authenticated AND admin
   useEffect(() => {
     if (!authLoading && isAuthenticated && isUserAdmin) {
-      router.push("/admin");
+      router.push(nextPath);
     } else if (!authLoading && isAuthenticated && !isUserAdmin) {
       addToast("Acesso negado: Você não é administrador.", "error");
       // Optionally logout
     }
-  }, [isAuthenticated, isUserAdmin, authLoading, router, addToast]);
+  }, [isAuthenticated, isUserAdmin, authLoading, router, addToast, nextPath]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -68,7 +75,7 @@ export default function AdminLogin() {
 
         addToast("Login realizado com sucesso!", "success");
         router.refresh();
-        router.push("/admin");
+        router.push(nextPath);
       }
     } catch (error: any) {
       console.error("Login failed", error);
@@ -119,7 +126,7 @@ export default function AdminLogin() {
                 </p>
 
                 <button
-                  onClick={() => router.push("/admin")}
+                  onClick={() => router.push(nextPath)}
                   className="w-full bg-primary text-white py-4 rounded-xl font-bold uppercase tracking-[0.2em] text-[10px] hover:bg-gold transition-all shadow-xl"
                 >
                   Ir para o Painel
@@ -240,5 +247,13 @@ export default function AdminLogin() {
         )}
       </motion.div>
     </div>
+  );
+}
+
+export default function AdminLogin() {
+  return (
+    <Suspense fallback={null}>
+      <AdminLoginForm />
+    </Suspense>
   );
 }

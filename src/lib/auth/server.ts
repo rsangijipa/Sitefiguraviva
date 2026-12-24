@@ -4,6 +4,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getSupabaseSessionClaims } from "@/lib/auth/supabase-session";
+import { adminLoginRedirect } from "@/lib/auth/protected-routes";
 import { logger } from "@/lib/logger";
 
 export type ServerAuthContext = {
@@ -73,7 +74,7 @@ export async function requireSession(
 }
 
 export async function requireAdmin(): Promise<ServerAuthContext> {
-  const context = await requireSession("/auth?next=/admin");
+  const context = await requireSession(adminLoginRedirect("/admin"));
 
   if (context.isAdmin) {
     return context;
@@ -90,7 +91,7 @@ export async function requireAdmin(): Promise<ServerAuthContext> {
 }
 
 export async function requireStaff(): Promise<ServerAuthContext> {
-  const context = await requireSession("/auth?next=/admin");
+  const context = await requireSession(adminLoginRedirect("/admin"));
 
   if (context.isStaff) {
     return context;

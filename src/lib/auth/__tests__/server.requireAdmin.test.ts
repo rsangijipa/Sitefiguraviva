@@ -51,7 +51,9 @@ describe("server auth guards", () => {
       error: null,
     });
     mockRpc.mockResolvedValueOnce({ data: false, error: null });
-    await expect(requireAdmin()).rejects.toThrow("REDIRECT:/auth?next=/admin");
+    await expect(requireAdmin()).rejects.toThrow(
+      "REDIRECT:/admin/login?next=%2Fadmin",
+    );
     expect(mockFrom).not.toHaveBeenCalled();
   });
 
@@ -132,7 +134,9 @@ describe("server auth guards", () => {
       }),
     });
 
-    await expect(requireAdmin()).rejects.toThrow("REDIRECT:/auth?next=/admin");
+    await expect(requireAdmin()).rejects.toThrow(
+      "REDIRECT:/admin/login?next=%2Fadmin",
+    );
     await expect(requireSession()).rejects.toThrow("REDIRECT:/auth");
   });
 
@@ -142,6 +146,8 @@ describe("server auth guards", () => {
       error: new Error("invalid session"),
     });
 
-    await expect(requireAdmin()).rejects.toThrow("REDIRECT:/auth?next=/admin");
+    await expect(requireAdmin()).rejects.toThrow(
+      "REDIRECT:/admin/login?next=%2Fadmin",
+    );
   });
 });
