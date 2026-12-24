@@ -13,7 +13,6 @@ const notifications = jest.fn();
 const award = jest.fn();
 const filters = jest.fn();
 jest.mock("server-only", () => ({}));
-jest.mock("@/lib/firebase/admin", () => ({ auth: {}, adminDb: {} }));
 jest.mock("@/lib/auth/server", () => ({
   requireStaff: () => staff(),
   verifySession: jest.fn(),

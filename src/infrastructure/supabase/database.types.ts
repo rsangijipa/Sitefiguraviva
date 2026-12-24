@@ -376,6 +376,32 @@ export interface Database {
         >;
         Relationships: [];
       };
+      stripe_webhook_events: {
+        Row: {
+          id: string;
+          type: string;
+          livemode: boolean;
+          event_created_at: string | null;
+          status: "processing" | "done" | "error";
+          processing_started_at: string;
+          processed_at: string | null;
+          failed_at: string | null;
+          error_message: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Partial<
+          Database["public"]["Tables"]["stripe_webhook_events"]["Row"]
+        > & {
+          id: string;
+          type: string;
+          status: "processing" | "done" | "error";
+        };
+        Update: Partial<
+          Database["public"]["Tables"]["stripe_webhook_events"]["Row"]
+        >;
+        Relationships: [];
+      };
       enrollments: {
         Row: {
           id: string;

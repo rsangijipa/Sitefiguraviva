@@ -15,6 +15,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 const BlogSection = dynamic(() => import("./sections/BlogSection"));
 const InstagramSection = dynamic(() => import("./InstagramSection"));
 const FAQSection = dynamic(() => import("./sections/FAQSection"));
+const ScrollProgressBar = dynamic(() => import("./motion/ScrollProgressBar"));
 
 const GalleryModal = dynamic(() => import("./GalleryModal"), { ssr: false });
 const CalendarModal = dynamic(() => import("./CalendarModal"), { ssr: false });
@@ -32,6 +33,7 @@ import {
   useBlogPosts,
   usePublicGallery,
 } from "../hooks/useContent";
+import Reveal from "./motion/Reveal";
 
 interface HomeClientProps {
   initialData?: {
@@ -43,22 +45,22 @@ interface HomeClientProps {
   };
 }
 
-import ScrollProgressBar from "./motion/ScrollProgressBar";
-import Reveal from "./motion/Reveal";
-
 export default function HomeClient({ initialData }: HomeClientProps = {}) {
   const coursesQuery = useCourses(false, {
     initialData: initialData?.courses,
     scope: "preview",
+    enabled: !initialData?.courses,
   });
   const postsQuery = useBlogPosts(false, {
     initialData: initialData?.posts,
     scope: "preview",
+    enabled: !initialData?.posts,
   });
   const courses = coursesQuery.data ?? [];
   const blogPosts = postsQuery.data ?? [];
   const { data: gallery = [] } = usePublicGallery({
     initialData: initialData?.gallery?.length ? initialData.gallery : undefined,
+    enabled: !initialData?.gallery?.length,
   });
 
   const home = { ...DEFAULT_HOME, ...initialData?.home };

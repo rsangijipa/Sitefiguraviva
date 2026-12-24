@@ -29,4 +29,7 @@ it("shares resource directives between static and nonce-protected routes", () =>
   expect(contentSecurityPolicy()).toContain(
     "media-src 'self' blob: data: https://*.supabase.co",
   );
+  expect(contentSecurityPolicy()).not.toMatch(
+    /firebasestorage|firestore\.googleapis|identitytoolkit|securetoken/,
+  );
 });

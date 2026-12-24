@@ -30,11 +30,9 @@ export default function BookCover({
     !source.startsWith("/") &&
     new URL(source).protocol === "https:" &&
     (new URL(source).hostname.endsWith(".supabase.co") ||
-      [
-        "firebasestorage.googleapis.com",
-        "storage.googleapis.com",
-        "lh3.googleusercontent.com",
-      ].includes(new URL(source).hostname));
+      ["storage.googleapis.com", "lh3.googleusercontent.com"].includes(
+        new URL(source).hostname,
+      ));
 
   return (
     <div className={styles.realisticBookWrapper}>
@@ -57,7 +55,9 @@ export default function BookCover({
         >
           <span>{book.title}</span>
           <small>{book.author}</small>
-          <small>{book.publicationYear ? `(${book.publicationYear})` : "Figura Viva"}</small>
+          <small>
+            {book.publicationYear ? `(${book.publicationYear})` : "Figura Viva"}
+          </small>
         </span>
       )}
 

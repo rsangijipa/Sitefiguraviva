@@ -1,4 +1,20 @@
-import { Timestamp } from "firebase/firestore";
+type StreakDate =
+  | Date
+  | string
+  | { toDate?: () => Date; seconds?: number }
+  | null;
+
+function toDate(value: StreakDate): Date | null {
+  if (!value) return null;
+  if (value instanceof Date) return value;
+  if (typeof value === "string") {
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  }
+  if (typeof value.toDate === "function") return value.toDate();
+  if (typeof value.seconds === "number") return new Date(value.seconds * 1000);
+  return null;
+}
 
 /**
  * Calculates current level based on total XP.
@@ -13,11 +29,11 @@ export const calculateLevel = (totalXp: number): number => {
  * @returns 'increment' | 'maintain' | 'reset'
  */
 export const verifyStreakStatus = (
-  lastActivityDate: Timestamp | null,
+  lastActivityDate: StreakDate,
 ): "increment" | "maintain" | "reset" => {
-  if (!lastActivityDate) return "increment";
+  const lastDate = toDate(lastActivityDate);
+  if (!lastDate) return "increment";
 
-  const lastDate = lastActivityDate.toDate();
   const today = new Date();
 
   // Set times to midnight for comparison

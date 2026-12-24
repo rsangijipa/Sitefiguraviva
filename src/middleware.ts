@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { protectedContentSecurityPolicy } from "@/lib/security-policy";
+import { unauthenticatedProtectedRedirect } from "@/lib/auth/protected-routes";
 
 export async function middleware(request: NextRequest) {
   const { pathname, search, searchParams } = request.nextUrl;
@@ -58,10 +59,14 @@ export async function middleware(request: NextRequest) {
   if (pathname.startsWith("/portal") || pathname.startsWith("/admin")) {
     const session = request.cookies.get("session")?.value;
     if (!session) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/auth";
-      url.searchParams.set("next", pathname);
-      return NextResponse.redirect(url);
+      const redirectTo = unauthenticatedProtectedRedirect(pathname);
+      if (redirectTo) {
+        const url = request.nextUrl.clone();
+        const [pathnameOnly, query = ""] = redirectTo.split("?");
+        url.pathname = pathnameOnly;
+        url.search = query ? `?${query}` : "";
+        return NextResponse.redirect(url);
+      }
     }
     // Deep session verification happens in layouts and server actions through Supabase.
   }

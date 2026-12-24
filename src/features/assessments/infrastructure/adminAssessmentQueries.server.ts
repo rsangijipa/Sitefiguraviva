@@ -106,16 +106,27 @@ export async function readSubmissionMetrics() {
   return { total: total.count ?? 0, pending: pending.count ?? 0 };
 }
 
+const SUBMISSION_SORT_COLUMNS = {
+  date: "submitted_at",
+  status: "status",
+  score: "percentage",
+  created_at: "created_at",
+} as const;
+
 export async function readSubmissionsPage({
   status,
   pageSize = 20,
   cursorId,
   courseId,
+  sortBy = "created_at",
+  sortDir = "desc",
 }: {
   status?: string;
   pageSize?: number;
   cursorId?: string;
   courseId?: string;
+  sortBy?: keyof typeof SUBMISSION_SORT_COLUMNS;
+  sortDir?: "asc" | "desc";
 }): Promise<{
   submissions: AssessmentSubmissionDoc[];
   users: Record<string, UserData>;
@@ -132,11 +143,13 @@ export async function readSubmissionsPage({
     return { submissions: [], users: {}, hasMore: false };
   if (courseId && courses && !courses.includes(courseId))
     throw new Error("Forbidden");
+  const sortColumn = SUBMISSION_SORT_COLUMNS[sortBy] ?? "created_at";
+  const ascending = sortDir === "asc";
   let query = client
     .from("assessment_submissions")
     .select("*")
-    .order("created_at", { ascending: false })
-    .order("id", { ascending: false })
+    .order(sortColumn, { ascending })
+    .order("id", { ascending })
     .limit(size + 1);
   if (status)
     query = query.eq("status", status as "pending" | "submitted" | "graded");
@@ -146,7 +159,7 @@ export async function readSubmissionsPage({
     if (!/^[0-9a-f-]{36}$/i.test(cursorId)) throw new Error("Invalid cursor");
     let cursorQuery = client
       .from("assessment_submissions")
-      .select("id,created_at,course_id,status")
+      .select("id,created_at,submitted_at,percentage,course_id,status")
       .eq("id", cursorId);
     if (courses) cursorQuery = cursorQuery.in("course_id", courses);
     const { data: cursor, error } = await cursorQuery.maybeSingle();
@@ -157,8 +170,10 @@ export async function readSubmissionsPage({
       (courseId && cursor.course_id !== courseId)
     )
       throw new Error("Invalid cursor");
+    const cursorValue = cursor[sortColumn] ?? cursor.created_at;
+    const comparator = ascending ? "gt" : "lt";
     query = query.or(
-      `created_at.lt.${cursor.created_at},and(created_at.eq.${cursor.created_at},id.lt.${cursor.id})`,
+      `${sortColumn}.${comparator}.${cursorValue},and(${sortColumn}.eq.${cursorValue},id.${comparator}.${cursor.id})`,
     );
   }
   const { data, error } = await query;

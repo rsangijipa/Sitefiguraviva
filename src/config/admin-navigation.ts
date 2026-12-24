@@ -38,13 +38,14 @@ export interface AdminNavigationGroup {
 export const ADMIN_NAVIGATION_GROUPS: AdminNavigationGroup[] = [
   {
     label: "Visão geral",
-    items: [{ icon: LayoutDashboard, label: "Visão Geral", path: "/admin" }],
+    items: [
+      { icon: LayoutDashboard, label: "Visão Geral", path: "/admin" },
+      { icon: Activity, label: "Analytics", path: "/admin/analytics" },
+    ],
   },
   {
     label: "Pessoas",
-    items: [
-      { icon: Users, label: "Pessoas", path: "/admin/users" },
-    ],
+    items: [{ icon: Users, label: "Pessoas", path: "/admin/users" }],
   },
   {
     label: "Aprendizagem",
@@ -67,7 +68,11 @@ export const ADMIN_NAVIGATION_GROUPS: AdminNavigationGroup[] = [
     label: "Conteúdo",
     items: [
       { icon: PenTool, label: "Diário Visual", path: "/admin/blog" },
-      { icon: ClipboardCheck, label: "Aprovação de recursos", path: "/admin/recursos" },
+      {
+        icon: ClipboardCheck,
+        label: "Aprovação de recursos",
+        path: "/admin/recursos",
+      },
       { icon: BookOpen, label: "Galeria", path: "/admin/gallery" },
       { icon: FileText, label: "Documentos", path: "/admin/public-docs" },
       { icon: Library, label: "Livros", path: "/admin/books" },
@@ -78,6 +83,7 @@ export const ADMIN_NAVIGATION_GROUPS: AdminNavigationGroup[] = [
     items: [
       { icon: Calendar, label: "Calendário", path: "/admin/calendar" },
       { icon: Calendar, label: "Eventos Ao Vivo", path: "/admin/events" },
+      { icon: Users, label: "Comunidade", path: "/admin/community" },
       { icon: Globe, label: "Google Suite", path: "/admin/google" },
     ],
   },

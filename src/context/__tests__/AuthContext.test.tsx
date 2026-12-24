@@ -37,10 +37,6 @@ jest.mock("@/infrastructure/supabase/client", () => ({
   createSupabaseBrowserClient: jest.fn(),
 }));
 
-jest.mock("@/lib/firebase/client", () => ({
-  auth: { currentUser: null },
-}));
-
 jest.mock("firebase/auth", () => ({
   signInWithCustomToken: jest.fn(),
   signOut: jest.fn(),

@@ -2,8 +2,10 @@ import { activateEnrollmentFromStripe } from "@/lib/auth/enrollment-service";
 import { logAudit } from "@/lib/audit";
 
 const constructEventMock = jest.fn();
-const eventRefUpdateMock = jest.fn();
-const runTransactionMock = jest.fn();
+const insertMock = jest.fn();
+const selectStatusMock = jest.fn();
+const updateEqMock = jest.fn();
+const enrollmentLookupMock = jest.fn();
 
 jest.mock("@/lib/stripe", () => ({
   getStripe: () => ({
@@ -13,15 +15,33 @@ jest.mock("@/lib/stripe", () => ({
   }),
 }));
 
-jest.mock("@/lib/firebase/admin", () => ({
-  adminDb: {
-    collection: jest.fn(() => ({
-      doc: jest.fn(() => ({
-        update: eventRefUpdateMock,
-      })),
-    })),
-    runTransaction: (...args: any[]) => runTransactionMock(...args),
-  },
+jest.mock("@/infrastructure/supabase/server", () => ({
+  createSupabaseServiceClient: () => ({
+    from: (table: string) => {
+      if (table === "stripe_webhook_events") {
+        return {
+          insert: (...args: unknown[]) => insertMock(...args),
+          select: () => ({
+            eq: () => ({
+              maybeSingle: () => selectStatusMock(),
+            }),
+          }),
+          update: () => ({
+            eq: (...args: unknown[]) => updateEqMock(...args),
+          }),
+        };
+      }
+      return {
+        select: () => ({
+          eq: () => ({
+            limit: () => ({
+              maybeSingle: () => enrollmentLookupMock(),
+            }),
+          }),
+        }),
+      };
+    },
+  }),
 }));
 
 jest.mock("@/lib/auth/enrollment-service", () => ({
@@ -59,16 +79,10 @@ describe("billing webhook route", () => {
     process.env.STRIPE_SECRET_KEY = "sk_test_fixture";
     delete process.env.VERCEL_ENV;
 
-    runTransactionMock.mockImplementation(async (handler: any) => {
-      const tx = {
-        get: jest.fn(async () => ({ exists: false })),
-        set: jest.fn(),
-      };
-      await handler(tx);
-      return null;
-    });
-
-    eventRefUpdateMock.mockResolvedValue(undefined);
+    insertMock.mockResolvedValue({ error: null });
+    selectStatusMock.mockResolvedValue({ data: { status: "processing" } });
+    updateEqMock.mockResolvedValue({ error: null });
+    enrollmentLookupMock.mockResolvedValue({ data: null });
   });
 
   function makeRequest() {
@@ -110,6 +124,9 @@ describe("billing webhook route", () => {
     expect(logAudit).not.toHaveBeenCalledWith(
       expect.objectContaining({ action: "billing.activation_deferred" }),
     );
+    expect(insertMock).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "evt_paid", status: "processing" }),
+    );
   });
 
   it("rejects a live event before any financial write", async () => {
@@ -119,7 +136,7 @@ describe("billing webhook route", () => {
       type: "checkout.session.completed",
     });
     expect((await POST(makeRequest())).status).toBe(403);
-    expect(runTransactionMock).not.toHaveBeenCalled();
+    expect(insertMock).not.toHaveBeenCalled();
     expect(activateEnrollmentFromStripe).not.toHaveBeenCalled();
   });
 
@@ -147,5 +164,29 @@ describe("billing webhook route", () => {
         action: "billing.activation_deferred",
       }),
     );
+  });
+
+  it("does not repeat enrollment writes when the same event is delivered twice", async () => {
+    constructEventMock.mockReturnValue({
+      id: "evt_paid",
+      type: "checkout.session.completed",
+      created: 1,
+      livemode: false,
+      data: {
+        object: {
+          id: "cs_paid",
+          mode: "payment",
+          payment_status: "paid",
+          metadata: { uid: "u1", courseId: "c1" },
+        },
+      },
+    });
+    insertMock.mockResolvedValue({ error: { code: "23505" } });
+    selectStatusMock.mockResolvedValue({ data: { status: "done" } });
+
+    const result = await POST(makeRequest());
+
+    expect(result.body).toEqual({ received: true, status: "already_done" });
+    expect(activateEnrollmentFromStripe).not.toHaveBeenCalled();
   });
 });

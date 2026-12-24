@@ -20,16 +20,15 @@ function runNoFirebaseAudit(): AuditResult {
 }
 
 describe("Firebase runtime architecture", () => {
-  it("detects current Firebase runtime imports, configuration, and dependencies", () => {
+  it("keeps src free of Firebase runtime imports and configuration", () => {
     const result = runNoFirebaseAudit();
+    const runtime = result.violations.filter((entry) =>
+      entry.startsWith("src/"),
+    );
 
-    expect(result.violations).not.toEqual([]);
+    expect(runtime).toEqual([]);
     expect(result.violations).toEqual(
-      expect.arrayContaining([
-        expect.stringContaining("src/"),
-        expect.stringContaining("package.json"),
-        expect.stringContaining("next.config.mjs"),
-      ]),
+      expect.arrayContaining([expect.stringContaining("package.json")]),
     );
   });
 });

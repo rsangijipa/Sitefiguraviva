@@ -11,7 +11,7 @@ export default async function AdminLayout({
   children: React.ReactNode;
 }) {
   // This call is the Gatekeeper.
-  // It redirects to /admin/login if no valid session or no admin claim.
+  // Missing sessions go to /admin/login; a signed-in non-admin goes to the portal.
   await requireAdmin();
 
   return (

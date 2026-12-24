@@ -450,9 +450,6 @@ export function AudioRecordings() {
                 <p className="text-[#262B22]/80 font-serif italic text-sm">
                   {recording.description}
                 </p>
-                <p className="text-xs text-[#96551F] mt-3 font-semibold">
-                  Em breve - Legendas em português
-                </p>
               </div>
             </motion.div>
           ))}

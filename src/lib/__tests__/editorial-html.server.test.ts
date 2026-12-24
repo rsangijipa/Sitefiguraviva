@@ -17,3 +17,11 @@ it("rejects SVG, data images, iframe, inline CSS and protocol-relative links", (
   expect(html).toContain("Texto");
   expect(sanitizeEditorialHtml(null)).toBe("");
 });
+it("keeps the editorial contract after the sanitizer bump", () => {
+  const html = sanitizeEditorialHtml(
+    '<p class="lead">Texto</p><a href="https://example.com/aula">aula</a>',
+  );
+  expect(html).toContain('class="lead"');
+  expect(html).toContain('href="https://example.com/aula"');
+  expect(html).toContain("Texto");
+});

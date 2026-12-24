@@ -12,6 +12,7 @@ test.describe("Smoke Tests - Core Routes", () => {
     const routes = [
       "/",
       "/auth",
+      "/admin/login",
       "/curso",
       "/blog",
       "/public-library",
@@ -94,5 +95,35 @@ test("authentication uses a fresh CSP nonce and hydrates under the policy", asyn
   await expect(page.locator('input[type="email"]')).toHaveValue(
     "fixture@example.invalid",
   );
+  expect(violations).toEqual([]);
+});
+
+test("admin login hydrates under the nonce CSP without a session", async ({
+  page,
+}) => {
+  const violations: string[] = [];
+  page.on("console", (message) => {
+    const fixtureConnection =
+      /http:\/\/127\.0\.0\.1:\d+/.test(message.text()) &&
+      /connect-src|Refused to connect/.test(message.text());
+    if (
+      message.type() === "error" &&
+      /Content Security Policy|Refused to execute/.test(message.text()) &&
+      !fixtureConnection
+    )
+      violations.push(message.text());
+  });
+  const response = await page.goto("/admin/login");
+  expect(response?.ok()).toBeTruthy();
+  const policy = response?.headers()["content-security-policy"] || "";
+  const nonce = policy.match(/'nonce-([^']+)'/)?.[1];
+  expect(nonce).toBeTruthy();
+  const html = await response!.text();
+  expect(html).toContain(`nonce="${nonce}"`);
+  await expect(page.locator('input[type="email"]')).toBeVisible();
+  await expect(page.locator('input[type="password"]')).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Acessar Painel" }),
+  ).toBeVisible();
   expect(violations).toEqual([]);
 });

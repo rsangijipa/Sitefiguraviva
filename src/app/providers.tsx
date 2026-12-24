@@ -1,6 +1,7 @@
 "use client";
 
 import { ToastProvider } from "@/context/ToastContext";
+import { UIProvider } from "@/context/UIContext";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -26,7 +27,9 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
-        <ToastProvider>{children}</ToastProvider>
+        <UIProvider>
+          <ToastProvider>{children}</ToastProvider>
+        </UIProvider>
       </ThemeProvider>
     </QueryClientProvider>
   );

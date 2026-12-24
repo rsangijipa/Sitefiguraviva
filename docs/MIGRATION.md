@@ -1,62 +1,36 @@
-# Firebase Migration Guide for SiteFiguraViva
+# Migração Firebase → Supabase
 
-This guide details how to execute the migration from Supabase to Firebase.
+A arquitetura canônica está em [`docs/architecture/CURRENT.md`](./architecture/CURRENT.md).
+Supabase Auth, Postgres e Storage são a fonte de verdade. Firebase permanece
+apenas como legado em retirada: nenhum fluxo novo deve gravar em Firestore,
+Auth ou Storage do Firebase.
 
-## 1. Environment Setup
+## Estado atual
 
-Fill in the following values in your `.env.local` file:
+- Login de aluno e visitante: `/auth`
+- Login administrativo: `/admin/login`
+- Dados de curso, matrícula, progresso, certificados e analytics: Supabase
+- Pagamento comercial: Pix manual
+- Stripe: somente modo de teste documentado, nunca cobrança de produção
 
-```env
-# --- FIREBASE CLIENT (From Firebase Console -> Project Settings) ---
-NEXT_PUBLIC_FIREBASE_API_KEY=...
-NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=...
-NEXT_PUBLIC_FIREBASE_PROJECT_ID=...
-NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=...
-NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=...
-NEXT_PUBLIC_FIREBASE_APP_ID=...
+## O que ainda pode aparecer
 
-# --- FIREBASE ADMIN (For Scripts) ---
-# Generate a new private key in Project Settings -> Service Accounts
-FIREBASE_CLIENT_EMAIL=...
-FIREBASE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n..."
+Módulos em `src/lib/firebase`, serviços legado e o script `scripts/sync_data.mjs`
+existem para tooling e testes antigos. Eles não são o caminho de lançamento.
+`npm run audit:firebase` lista as referências restantes. O corte final só remove
+os pacotes `firebase` e `firebase-admin` quando `src/` não tiver mais imports de
+runtime.
 
-# --- SUPABASE (For Data Migration Source) ---
-NEXT_PUBLIC_SUPABASE_URL=...
-NEXT_PUBLIC_SUPABASE_ANON_KEY=...
-```
+## Variáveis
 
-## 2. Deploy Security Rules
+Produção precisa das variáveis públicas e de serviço do Supabase. As variáveis
+`NEXT_PUBLIC_FIREBASE_*` e `FIREBASE_*` são opcionais e só servem ao legado.
 
-Copy the content of `firestore.rules` (in the root folder) and paste it into the **Firestore -> Rules** tab in the Firebase Console. Do the same for Storage if you have rules (default to allow auth read/write for now).
-
-## 3. Migrate Data
-
-Run the migration script to copy data from Supabase tables to Firestore collections:
+## Verificação
 
 ```bash
-node scripts/migrate-supabase.js
+npm run audit:firebase
+npm run audit:no-firebase
 ```
 
-*Note: This requires `dotenv` and `@supabase/supabase-js`, which are already installed.*
-
-## 4. Set Admin Privileges
-
-The new system uses "Custom Claims" for admin security (RBAC).
-
-1. Create a user. Public sign-up exists, but it is bound to enrollment: an
-   account can only be created from `/auth?mode=signup` together with a
-   published course (see `src/app/actions/signup.ts`). To create a standalone
-   admin account, use Firebase Console > Authentication > Add User.
-2. Copy the **User UID**.
-3. Run the script:
-
-```bash
-node scripts/set-admin.js <UID>
-```
-
-## 5. Verify & Launch
-
-- Start the server: `npm run dev`
-- Log in at `/admin/login`.
-- Verify you can see the Dashboard (which currently might show empty if you haven't refactored the Admin Dashboard page itself yet).
-- Verify the Home page loads content from Firestore (checking the Network tab for Firestore requests).
+Não use este documento para migrar dados de Supabase de volta ao Firebase.

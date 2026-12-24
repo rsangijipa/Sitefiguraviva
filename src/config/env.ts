@@ -13,31 +13,6 @@ const envSchema = z.object({
     z.string().url().optional(),
   ),
 
-  // Firebase Client - Required in Production, Optional in Dev
-  NEXT_PUBLIC_FIREBASE_API_KEY: isProd
-    ? z.string().min(1)
-    : z.string().optional(),
-  NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: isProd
-    ? z.string().min(1)
-    : z.string().optional(),
-  NEXT_PUBLIC_FIREBASE_PROJECT_ID: isProd
-    ? z.string().min(1)
-    : z.string().optional(),
-  NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: isProd
-    ? z.string().min(1)
-    : z.string().optional(),
-  NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: isProd
-    ? z.string().min(1)
-    : z.string().optional(),
-  NEXT_PUBLIC_FIREBASE_APP_ID: isProd
-    ? z.string().min(1)
-    : z.string().optional(),
-
-  // Firebase Admin (Server side only)
-  FIREBASE_PROJECT_ID: z.string().optional(),
-  FIREBASE_CLIENT_EMAIL: z.string().email().optional(),
-  FIREBASE_PRIVATE_KEY: z.string().optional(),
-
   // Supabase — auth and LMS data since the P2 migration.
   // Public vars are required in production because the browser client cannot
   // start without them. The service role key is intentionally NOT validated
@@ -60,19 +35,6 @@ function validateEnv() {
     NODE_ENV: process.env.NODE_ENV,
     NEXT_PUBLIC_BASE_URL: process.env.NEXT_PUBLIC_BASE_URL,
     NEXT_PUBLIC_API_BASE_URL: process.env.NEXT_PUBLIC_API_BASE_URL,
-    NEXT_PUBLIC_FIREBASE_API_KEY: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-    NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN:
-      process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-    NEXT_PUBLIC_FIREBASE_PROJECT_ID:
-      process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-    NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET:
-      process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-    NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID:
-      process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-    NEXT_PUBLIC_FIREBASE_APP_ID: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
-    FIREBASE_PROJECT_ID: process.env.FIREBASE_PROJECT_ID,
-    FIREBASE_CLIENT_EMAIL: process.env.FIREBASE_CLIENT_EMAIL,
-    FIREBASE_PRIVATE_KEY: process.env.FIREBASE_PRIVATE_KEY,
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
     STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
     STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
