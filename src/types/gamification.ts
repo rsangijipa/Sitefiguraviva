@@ -1,4 +1,4 @@
-import type { Timestamp } from "firebase/firestore";
+import type { Timestamp } from "@/types/lms";
 
 export type BadgeCategory = "learning" | "social" | "achievement" | "special";
 

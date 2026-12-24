@@ -13,27 +13,15 @@ const envSchema = z.object({
     z.string().url().optional(),
   ),
 
-  // Firebase Client - Required in Production, Optional in Dev
-  NEXT_PUBLIC_FIREBASE_API_KEY: isProd
-    ? z.string().min(1)
-    : z.string().optional(),
-  NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: isProd
-    ? z.string().min(1)
-    : z.string().optional(),
-  NEXT_PUBLIC_FIREBASE_PROJECT_ID: isProd
-    ? z.string().min(1)
-    : z.string().optional(),
-  NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: isProd
-    ? z.string().min(1)
-    : z.string().optional(),
-  NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: isProd
-    ? z.string().min(1)
-    : z.string().optional(),
-  NEXT_PUBLIC_FIREBASE_APP_ID: isProd
-    ? z.string().min(1)
-    : z.string().optional(),
+  // Firebase leftovers: optional while unused modules and tooling are retired.
+  NEXT_PUBLIC_FIREBASE_API_KEY: z.string().optional(),
+  NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: z.string().optional(),
+  NEXT_PUBLIC_FIREBASE_PROJECT_ID: z.string().optional(),
+  NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: z.string().optional(),
+  NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: z.string().optional(),
+  NEXT_PUBLIC_FIREBASE_APP_ID: z.string().optional(),
 
-  // Firebase Admin (Server side only)
+  // Firebase Admin (Server side only, unused by the canonical runtime)
   FIREBASE_PROJECT_ID: z.string().optional(),
   FIREBASE_CLIENT_EMAIL: z.string().email().optional(),
   FIREBASE_PRIVATE_KEY: z.string().optional(),

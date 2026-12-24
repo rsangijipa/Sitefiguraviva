@@ -10,9 +10,9 @@ export const runtime = "nodejs";
  * error messages/codes to an unauthenticated caller. Details go to the
  * server log only; the response is a bare boolean.
  *
- * The equivalent `/api/health/firebase-admin` route is kept as a
- * backwards-compatible alias for any monitor already configured against
- * that URL (it was a Firebase leftover — this app now checks Supabase).
+ * `/api/health/supabase` is the named alias. `/api/health/firebase-admin`
+ * remains a backwards-compatible alias for monitors still configured
+ * against that URL.
  */
 export async function GET() {
   try {
