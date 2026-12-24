@@ -9,9 +9,9 @@ describe("admin navigation", () => {
       (group) => group.label === "Pessoas",
     );
 
-    expect(
-      people?.items.some((item) => item.path === "/admin/users"),
-    ).toBe(true);
+    expect(people?.items.some((item) => item.path === "/admin/users")).toBe(
+      true,
+    );
   });
 
   it("keeps a course navigation item active for its nested routes", () => {
@@ -22,6 +22,15 @@ describe("admin navigation", () => {
 
   it("does not keep the dashboard active on another admin route", () => {
     expect(isAdminRouteActive("/admin/courses", "/admin")).toBe(false);
+  });
+
+  it("lists analytics and community now that those panels read real data", () => {
+    const paths = ADMIN_NAVIGATION_GROUPS.flatMap((group) =>
+      group.items.map((item) => item.path),
+    );
+    expect(paths).toEqual(
+      expect.arrayContaining(["/admin/analytics", "/admin/community"]),
+    );
   });
 
   it("highlights corrections without also highlighting assessments", () => {
