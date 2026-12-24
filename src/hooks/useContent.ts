@@ -75,9 +75,13 @@ export const useGallery = (options?: { initialData?: any[] }) => {
   });
 };
 
-export const usePublicGallery = (options?: { initialData?: any[] }) => {
+export const usePublicGallery = (options?: {
+  initialData?: any[];
+  enabled?: boolean;
+}) => {
   return useQuery({
     queryKey: ["publicGallery"],
+    enabled: options?.enabled ?? true,
     queryFn: () => listPublishedContent("publicGallery"),
     initialData: options?.initialData,
     staleTime: 1000 * 60 * 10,

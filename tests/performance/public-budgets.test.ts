@@ -44,6 +44,9 @@ describe("public performance budgets", () => {
     expect(read("src/components/sections/HeroSection.tsx")).not.toContain(
       "hero-tree-scene",
     );
+    expect(read("src/components/sections/HeroSection.tsx")).toContain(
+      'dynamic(() => import("../visual/HeroTree3D"))',
+    );
   });
 
   it("keeps the homepage tree poster as the static fallback", () => {

@@ -112,7 +112,6 @@ const nextConfig = {
     optimizePackageImports: [
       "lucide-react",
       "framer-motion",
-      "recharts",
       "@hello-pangea/dnd",
     ],
   },
