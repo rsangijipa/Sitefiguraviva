@@ -26,11 +26,21 @@ export default function SubmissionsPage() {
   const [pageSize] = useState(20);
   const [pageStack, setPageStack] = useState<string[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
+  const [sortBy, setSortBy] = useState<
+    "date" | "status" | "score" | "created_at"
+  >("created_at");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const lastCursor =
     pageStack.length > 0 ? pageStack[pageStack.length - 1] : undefined;
 
   const { data: submissionsData, isLoading: submissionsLoading } =
-    useAdminSubmissionsPaginated(undefined, pageSize, lastCursor);
+    useAdminSubmissionsPaginated(
+      undefined,
+      pageSize,
+      lastCursor,
+      sortBy,
+      sortDir,
+    );
   const { data: metrics, isLoading: metricsLoading } = useSubmissionsMetrics();
   const { data: assessments, isLoading: assessmentsLoading } =
     useAdminAssessments();
@@ -105,6 +115,7 @@ export default function SubmissionsPage() {
     {
       key: "status",
       label: "Status",
+      sortable: true,
       render: (row) => {
         const statusMap: Record<
           string,
@@ -154,6 +165,7 @@ export default function SubmissionsPage() {
     {
       key: "score",
       label: "Nota",
+      sortable: true,
       render: (row) => (
         <div className="flex flex-col">
           <span
@@ -173,6 +185,7 @@ export default function SubmissionsPage() {
     {
       key: "date",
       label: "Data",
+      sortable: true,
       render: (row) => {
         const date = row.submittedAt?.toDate?.() || new Date(row.submittedAt);
         return (
@@ -236,6 +249,14 @@ export default function SubmissionsPage() {
         onPrevPage={handlePrevPage}
         hasMore={hasMore}
         isFirstPage={currentPage === 1}
+        onSortChange={(key, direction) => {
+          if (key === "date" || key === "status" || key === "score") {
+            setSortBy(key);
+            setSortDir(direction);
+            setPageStack([]);
+            setCurrentPage(1);
+          }
+        }}
         actions={(row) => (
           <div className="flex items-center justify-end">
             <Link

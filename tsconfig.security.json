@@ -6,6 +6,7 @@
   },
   "include": [
     "next-env.d.ts",
+    "src/config/**/*.ts",
     "src/lib/auth/**/*.ts",
     "src/infrastructure/supabase/**/*.ts",
     "src/app/api/**/*.ts",

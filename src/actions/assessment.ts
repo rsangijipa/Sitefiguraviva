@@ -63,17 +63,21 @@ export async function getAdminSubmissionsPage({
   status,
   pageSize = 20,
   cursorId,
+  sortBy,
+  sortDir,
 }: {
   status?: string;
   pageSize?: number;
   cursorId?: string;
+  sortBy?: "date" | "status" | "score" | "created_at";
+  sortDir?: "asc" | "desc";
 }): Promise<{
   submissions: AssessmentSubmissionDoc[];
   users: Record<string, UserData>;
   lastVisible?: string;
   hasMore: boolean;
 }> {
-  return readSubmissionsPage({ status, pageSize, cursorId });
+  return readSubmissionsPage({ status, pageSize, cursorId, sortBy, sortDir });
 }
 
 /** Legacy quiz API delegates to the canonical Supabase attempt lifecycle. */

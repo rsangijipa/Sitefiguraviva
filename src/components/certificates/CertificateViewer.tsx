@@ -38,7 +38,8 @@ export default function CertificateViewer({
 
   const handleAddToLinkedIn = () => {
     if (!certificate) return;
-    const issueDate = certificate.issuedAt?.toDate?.() || new Date(certificate.issuedAt);
+    const issueDate =
+      certificate.issuedAt?.toDate?.() || new Date(certificate.issuedAt);
     const issueYear = issueDate.getFullYear();
     const issueMonth = issueDate.getMonth() + 1;
 
@@ -59,7 +60,10 @@ export default function CertificateViewer({
     try {
       await navigator.clipboard.writeText(certificate.validationUrl);
       setCopied(true);
-      addToast("Link de verificação copiado para a área de transferência!", "success");
+      addToast(
+        "Link de verificação copiado para a área de transferência!",
+        "success",
+      );
       setTimeout(() => setCopied(false), 2500);
     } catch (err) {
       addToast("Não foi possível copiar o link.", "error");
@@ -177,7 +181,9 @@ export default function CertificateViewer({
 
       {/* Actions */}
       <div className="bg-white rounded-2xl border border-stone-200 p-6 shadow-sm">
-        <h3 className="font-bold text-stone-800 mb-4">Ações & Compartilhamento Acadêmico</h3>
+        <h3 className="font-bold text-stone-800 mb-4">
+          Ações & Compartilhamento Acadêmico
+        </h3>
         <div className="flex flex-wrap items-center gap-3">
           {/* Download PDF */}
           {qrCodeDataUrl && (
@@ -226,9 +232,10 @@ export default function CertificateViewer({
             variant="outline"
             onClick={() =>
               window.open(
-                certificate.validationUrl || `/certificates/verify/${certificate.certificateNumber}`,
+                certificate.validationUrl ||
+                  `/certificado/${certificate.certificateNumber}`,
                 "_blank",
-                "noopener,noreferrer"
+                "noopener,noreferrer",
               )
             }
             className="gap-2"

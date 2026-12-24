@@ -37,6 +37,7 @@ interface DataTableProps<T> {
   onPrevPage?: () => void; // Optional if we only support simple infinite/load-more style
   hasMore?: boolean;
   isFirstPage?: boolean;
+  onSortChange?: (key: string, direction: "asc" | "desc") => void;
 }
 
 export function DataTable<
@@ -56,6 +57,7 @@ export function DataTable<
   onPrevPage,
   hasMore = false,
   isFirstPage = true,
+  onSortChange,
 }: DataTableProps<T>) {
   const [searchTerm, setSearchTerm] = useState("");
   const [sortConfig, setSortConfig] = useState<{
@@ -109,13 +111,12 @@ export function DataTable<
     : Math.ceil(sortedData.length / pageSize);
 
   const handleSort = (key: string) => {
-    if (manualPagination) return; // TODO: Implement server-side sort callback
-
     let direction: "asc" | "desc" = "asc";
     if (sortConfig?.key === key && sortConfig.direction === "asc") {
       direction = "desc";
     }
     setSortConfig({ key, direction });
+    if (manualPagination) onSortChange?.(key, direction);
   };
 
   return (
@@ -160,7 +161,6 @@ export function DataTable<
                     className={cn(
                       "px-4 py-3 text-xs font-semibold text-stone-600 select-none",
                       column.sortable &&
-                        !manualPagination &&
                         "cursor-pointer hover:text-stone-700 transition-colors",
                       column.className,
                     )}

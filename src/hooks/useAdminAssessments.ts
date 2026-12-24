@@ -25,11 +25,26 @@ export const useAdminSubmissionsPaginated = (
   status?: string,
   pageSize = 20,
   lastCursor?: string,
+  sortBy?: "date" | "status" | "score" | "created_at",
+  sortDir?: "asc" | "desc",
 ) => {
   return useQuery({
-    queryKey: ["admin_submissions", status, pageSize, lastCursor],
+    queryKey: [
+      "admin_submissions",
+      status,
+      pageSize,
+      lastCursor,
+      sortBy,
+      sortDir,
+    ],
     queryFn: () =>
-      getAdminSubmissionsPage({ status, pageSize, cursorId: lastCursor }),
+      getAdminSubmissionsPage({
+        status,
+        pageSize,
+        cursorId: lastCursor,
+        sortBy,
+        sortDir,
+      }),
   });
 };
 
