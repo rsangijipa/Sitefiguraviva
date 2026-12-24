@@ -1,5 +1,4 @@
-// Supports both firebase and firebase-admin timestamp shapes.
-type FirestoreTimestamp = unknown;
+type AnalyticsTimestamp = string | null | undefined;
 
 /**
  * Certificate Types
@@ -27,8 +26,8 @@ export interface StudentAnalytics {
   courseName: string;
 
   // Progress
-  enrolledAt: FirestoreTimestamp;
-  lastActive?: FirestoreTimestamp;
+  enrolledAt: AnalyticsTimestamp;
+  lastActive?: AnalyticsTimestamp;
   totalLessons: number;
   completedLessons: number;
   progressPercentage: number;

@@ -1,14 +1,6 @@
 const session = jest.fn();
 const insert = jest.fn();
 jest.mock("@/lib/auth/server", () => ({ verifySession: () => session() }));
-jest.mock("@/lib/firebase/admin", () => ({
-  auth: {},
-  adminDb: {
-    collection: () => {
-      throw new Error("Unexpected legacy write");
-    },
-  },
-}));
 jest.mock("@/infrastructure/supabase/server", () => ({
   createSupabaseServiceClient: () => ({ from: () => ({ insert }) }),
 }));
@@ -75,4 +67,9 @@ it("rejects arbitrary event types and free text resource identifiers before pers
     success: false,
   });
   expect(insert).not.toHaveBeenCalled();
+});
+it("keeps analytics actions off firebase", async () => {
+  const { readFileSync } = await import("node:fs");
+  const source = readFileSync("src/actions/analytics.ts", "utf8");
+  expect(source).not.toMatch(/firebase|adminDb|verifySessionCookie/);
 });

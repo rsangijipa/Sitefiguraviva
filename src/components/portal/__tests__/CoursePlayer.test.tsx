@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { Block, Lesson, Module } from "@/types/lms";
+import { trackEvent } from "@/actions/analytics";
 import { CoursePlayer } from "../CoursePlayer";
 
 jest.mock("@/actions/analytics", () => ({ trackEvent: jest.fn() }));
@@ -44,7 +45,10 @@ const lesson = (overrides: Partial<Lesson>): Lesson =>
     ...overrides,
   }) as Lesson;
 
-function renderPlayer(active: Lesson, extra: Partial<Parameters<typeof CoursePlayer>[0]> = {}) {
+function renderPlayer(
+  active: Lesson,
+  extra: Partial<Parameters<typeof CoursePlayer>[0]> = {},
+) {
   const second = lesson({ id: "l2", title: "Segunda aula", order: 2 });
   const modules = [
     { id: "m1", title: "Módulo 1", lessons: [active, second] },
@@ -63,6 +67,13 @@ function renderPlayer(active: Lesson, extra: Partial<Parameters<typeof CoursePla
 }
 
 beforeEach(() => setViewport(false));
+
+it("records a supabase-backed page view when a lesson opens", () => {
+  renderPlayer(lesson({ description: "x" }));
+  expect(trackEvent).toHaveBeenCalledWith("page_view", "l1", {
+    courseId: "c1",
+  });
+});
 
 it("renders published content blocks in order for a text lesson, without a video frame", () => {
   renderPlayer(
@@ -94,9 +105,7 @@ it("plays a video lesson from any YouTube link shape and explains automatic comp
 
   expect(screen.getByTestId("video-player")).toHaveTextContent("dQw4w9WgXcQ");
   expect(screen.getByText(/assiste a\s+90% do vídeo/)).toBeVisible();
-  expect(
-    within(screen.getByRole("article")).getByText("25 min"),
-  ).toBeVisible();
+  expect(within(screen.getByRole("article")).getByText("25 min")).toBeVisible();
   expect(screen.queryByTestId("mark-lesson-complete")).not.toBeInTheDocument();
 });
 
@@ -136,7 +145,9 @@ it("keeps the next lesson closed and explains why when release rules hold it", (
   const nav = screen.getByRole("navigation", { name: "Navegação entre aulas" });
   const next = within(nav).getByRole("button", { name: /Próxima aula/ });
   expect(next).toBeDisabled();
-  expect(next).toHaveAccessibleDescription("Disponível após concluir a aula anterior");
+  expect(next).toHaveAccessibleDescription(
+    "Disponível após concluir a aula anterior",
+  );
   fireEvent.click(next);
   expect(props.onSelectLesson).not.toHaveBeenCalled();
 });

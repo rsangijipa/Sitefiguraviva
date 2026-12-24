@@ -1,7 +1,5 @@
 "use server";
 
-import { auth, adminDb } from "@/lib/firebase/admin";
-import { cookies } from "next/headers";
 import { verifySession } from "@/lib/auth/server";
 import { createSupabaseServiceClient } from "@/infrastructure/supabase/server";
 import type {
@@ -12,27 +10,26 @@ import type {
 
 async function getAuthContext() {
   const session = await verifySession();
-  if (session) {
-    return {
-      uid: session.uid,
-      email: session.email,
-      role: session.role || "student",
-      admin: session.isAdmin,
-    };
-  }
+  if (!session) return null;
+  return {
+    uid: session.uid,
+    email: session.email,
+    role: session.role || "student",
+    admin: session.isAdmin,
+  };
+}
 
-  // Fallback for tests or legacy cookies
-  try {
-    const cookieStore = await cookies();
-    const sessionCookie = cookieStore.get("session")?.value;
-    if (sessionCookie && auth?.verifySessionCookie) {
-      return await auth.verifySessionCookie(sessionCookie, true);
-    }
-  } catch {
-    // ignore
-  }
-
-  return null;
+function progressFromSummary(summary: unknown) {
+  const data = (summary || {}) as {
+    completedLessonsCount?: number;
+    totalLessons?: number;
+    percent?: number;
+  };
+  return {
+    completedLessons: data.completedLessonsCount || 0,
+    totalLessons: data.totalLessons || 0,
+    progressPercentage: data.percent || 0,
+  };
 }
 
 /**
@@ -47,102 +44,79 @@ export async function getStudentAnalytics(courseId: string) {
   }
 
   try {
-    // Get all enrollments for this course
-    const enrollmentsQuery = await adminDb
-      .collection("enrollments")
-      .where("courseId", "==", courseId)
-      .get();
+    const supabase = createSupabaseServiceClient();
+    const { data: enrollments, error } = await supabase
+      .from("enrollments")
+      .select(
+        "user_id,user_name,enrolled_at,last_accessed_at,progress_summary,status",
+      )
+      .eq("course_id", courseId);
+    if (error) throw error;
 
     const studentsAnalytics: StudentAnalytics[] = [];
 
-    for (const enrollDoc of enrollmentsQuery.docs) {
-      const enrollment = enrollDoc.data();
+    for (const enrollment of enrollments || []) {
+      if (!enrollment.user_id) continue;
+      const [{ data: profile }, { data: submissions }, { data: certificate }] =
+        await Promise.all([
+          supabase
+            .from("profiles")
+            .select("display_name,email")
+            .eq("id", enrollment.user_id)
+            .maybeSingle(),
+          supabase
+            .from("assessment_submissions")
+            .select("percentage,passed,status")
+            .eq("course_id", courseId)
+            .eq("user_id", enrollment.user_id),
+          supabase
+            .from("certificates")
+            .select("id")
+            .eq("course_id", courseId)
+            .eq("user_id", enrollment.user_id)
+            .limit(1)
+            .maybeSingle(),
+        ]);
 
-      // Get user details
-      const userDoc = await adminDb
-        .collection("users")
-        .doc(enrollment.userId)
-        .get();
-      const userData = userDoc.data();
+      const graded = (submissions || []).filter(
+        (row) => row.status === "graded",
+      );
+      const completedAssessments = graded.length;
+      const totalScore = graded.reduce(
+        (sum, row) => sum + (row.percentage || 0),
+        0,
+      );
+      const passedAssessments = graded.filter((row) => row.passed).length;
+      const progress = progressFromSummary(enrollment.progress_summary);
 
-      // Get course progress
-      const progressDoc = await adminDb
-        .collection("users")
-        .doc(enrollment.userId)
-        .collection("courseProgress")
-        .doc(courseId)
-        .get();
-
-      const progress = progressDoc.exists ? progressDoc.data() : null;
-
-      // Get assessment progress
-      const assessmentProgressQuery = await adminDb
-        .collection("users")
-        .doc(enrollment.userId)
-        .collection("assessmentProgress")
-        .where("courseId", "==", courseId)
-        .get();
-
-      let totalAssessments = 0;
-      let completedAssessments = 0;
-      let totalScore = 0;
-      let passedAssessments = 0;
-      let failedAssessments = 0;
-
-      for (const assessmentProg of assessmentProgressQuery.docs) {
-        const data = assessmentProg.data();
-        totalAssessments++;
-        if (data.attempts > 0) {
-          completedAssessments++;
-          totalScore += data.bestPercentage || 0;
-          if (data.passed) {
-            passedAssessments++;
-          } else {
-            failedAssessments++;
-          }
-        }
-      }
-
-      const averageScore =
-        completedAssessments > 0 ? totalScore / completedAssessments : 0;
-
-      // Get certificate
-      const certificateQuery = await adminDb
-        .collection("certificates")
-        .where("userId", "==", enrollment.userId)
-        .where("courseId", "==", courseId)
-        .where("status", "==", "issued")
-        .limit(1)
-        .get();
-
-      const certificateIssued = !certificateQuery.empty;
-      const certificateId = certificateIssued
-        ? certificateQuery.docs[0].id
-        : undefined;
-
-      const studentAnalytics: StudentAnalytics = {
-        userId: enrollment.userId,
-        userName: userData?.displayName || userData?.email || "Anônimo",
-        userEmail: userData?.email || "",
+      studentsAnalytics.push({
+        userId: enrollment.user_id,
+        userName:
+          profile?.display_name ||
+          enrollment.user_name ||
+          profile?.email ||
+          "Anônimo",
+        userEmail: profile?.email || "",
         courseId,
-        courseName: "", // Will be populated later
-        enrolledAt: enrollment.enrolledAt,
-        lastActive: progress?.lastUpdated,
-        totalLessons: progress?.totalLessons || 0,
-        completedLessons: progress?.completedLessons || 0,
-        progressPercentage: progress?.completionPercentage || 0,
-        totalAssessments,
+        courseName: "",
+        enrolledAt: enrollment.enrolled_at,
+        lastActive: enrollment.last_accessed_at || undefined,
+        totalLessons: progress.totalLessons,
+        completedLessons: progress.completedLessons,
+        progressPercentage: progress.progressPercentage,
+        totalAssessments: (submissions || []).length,
         completedAssessments,
-        averageScore,
+        averageScore:
+          completedAssessments > 0 ? totalScore / completedAssessments : 0,
         passedAssessments,
-        failedAssessments,
-        totalTimeSpent: progress?.totalTimeSpent || 0,
-        isComplete: progress?.completionPercentage >= 100,
-        certificateIssued,
-        certificateId,
-      };
-
-      studentsAnalytics.push(studentAnalytics);
+        failedAssessments: completedAssessments - passedAssessments,
+        totalTimeSpent: 0,
+        isComplete:
+          enrollment.status === "completed" ||
+          progress.progressPercentage >= 100,
+        certificateIssued: Boolean(certificate?.id),
+        certificateId: certificate?.id,
+      });
     }
 
     return { students: studentsAnalytics };
@@ -164,119 +138,85 @@ export async function getCourseAnalytics(courseId: string) {
   }
 
   try {
-    // Get course details
-    const courseDoc = await adminDb.collection("courses").doc(courseId).get();
-    if (!courseDoc.exists) {
-      return { error: "Curso não encontrado" };
-    }
+    const supabase = createSupabaseServiceClient();
+    const { data: course, error: courseError } = await supabase
+      .from("courses")
+      .select("id,title")
+      .eq("id", courseId)
+      .maybeSingle();
+    if (courseError) throw courseError;
+    if (!course) return { error: "Curso não encontrado" };
 
-    const courseData = courseDoc.data();
+    const { data: enrollments, error: enrollmentError } = await supabase
+      .from("enrollments")
+      .select("status,last_accessed_at,progress_summary")
+      .eq("course_id", courseId);
+    if (enrollmentError) throw enrollmentError;
 
-    // Get enrollments
-    const enrollmentsQuery = await adminDb
-      .collection("enrollments")
-      .where("courseId", "==", courseId)
-      .get();
-
-    const totalEnrollments = enrollmentsQuery.size;
-
-    // Calculate active vs inactive (30 days)
+    const totalEnrollments = enrollments?.length || 0;
     const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
     let activeStudents = 0;
     let totalProgress = 0;
     let completedStudents = 0;
 
-    for (const enrollDoc of enrollmentsQuery.docs) {
-      const enrollment = enrollDoc.data();
-
-      // Get progress
-      const progressDoc = await adminDb
-        .collection("users")
-        .doc(enrollment.userId)
-        .collection("courseProgress")
-        .doc(courseId)
-        .get();
-
-      if (progressDoc.exists) {
-        const progress = progressDoc.data();
-        totalProgress += progress.completionPercentage || 0;
-
-        if (progress.completionPercentage >= 100) {
-          completedStudents++;
-        }
-
-        if (progress.lastUpdated?.toMillis() > thirtyDaysAgo) {
-          activeStudents++;
-        }
+    for (const enrollment of enrollments || []) {
+      const progress = progressFromSummary(enrollment.progress_summary);
+      totalProgress += progress.progressPercentage;
+      if (
+        enrollment.status === "completed" ||
+        progress.progressPercentage >= 100
+      ) {
+        completedStudents++;
+      }
+      if (
+        enrollment.last_accessed_at &&
+        Date.parse(enrollment.last_accessed_at) > thirtyDaysAgo
+      ) {
+        activeStudents++;
       }
     }
 
-    const averageProgress =
-      totalEnrollments > 0 ? totalProgress / totalEnrollments : 0;
-    const completionRate =
-      totalEnrollments > 0 ? (completedStudents / totalEnrollments) * 100 : 0;
-    const inactiveStudents = totalEnrollments - activeStudents;
+    const { count: totalAssessments } = await supabase
+      .from("assessments")
+      .select("*", { count: "exact", head: true })
+      .eq("course_id", courseId);
 
-    // Get assessments
-    const assessmentsQuery = await adminDb
-      .collection("assessments")
-      .where("courseId", "==", courseId)
-      .get();
+    const { data: submissions } = await supabase
+      .from("assessment_submissions")
+      .select("percentage,passed,status")
+      .eq("course_id", courseId)
+      .eq("status", "graded");
 
-    const totalAssessments = assessmentsQuery.size;
-
-    // Calculate average assessment score
-    let totalAssessmentScore = 0;
-    let totalAssessmentSubmissions = 0;
-    let passedSubmissions = 0;
-
-    for (const assessmentDoc of assessmentsQuery.docs) {
-      const submissionsQuery = await adminDb
-        .collection("assessmentSubmissions")
-        .where("assessmentId", "==", assessmentDoc.id)
-        .where("status", "==", "graded")
-        .get();
-
-      for (const subDoc of submissionsQuery.docs) {
-        const submission = subDoc.data();
-        totalAssessmentSubmissions++;
-        totalAssessmentScore += submission.percentage || 0;
-        if (submission.passed) {
-          passedSubmissions++;
-        }
-      }
-    }
-
+    const graded = submissions || [];
     const averageAssessmentScore =
-      totalAssessmentSubmissions > 0
-        ? totalAssessmentScore / totalAssessmentSubmissions
+      graded.length > 0
+        ? graded.reduce((sum, row) => sum + (row.percentage || 0), 0) /
+          graded.length
         : 0;
     const assessmentPassRate =
-      totalAssessmentSubmissions > 0
-        ? (passedSubmissions / totalAssessmentSubmissions) * 100
+      graded.length > 0
+        ? (graded.filter((row) => row.passed).length / graded.length) * 100
         : 0;
 
-    // Get certificates
-    const certificatesQuery = await adminDb
-      .collection("certificates")
-      .where("courseId", "==", courseId)
-      .where("status", "==", "issued")
-      .get();
-
-    const certificatesIssued = certificatesQuery.size;
+    const { count: certificatesIssued } = await supabase
+      .from("certificates")
+      .select("*", { count: "exact", head: true })
+      .eq("course_id", courseId);
 
     const analytics: CourseAnalytics = {
       courseId,
-      courseName: courseData?.title || "Curso",
+      courseName: course.title || "Curso",
       totalEnrollments,
       activeStudents,
-      inactiveStudents,
-      averageProgress,
-      completionRate,
-      totalAssessments,
+      inactiveStudents: totalEnrollments - activeStudents,
+      averageProgress:
+        totalEnrollments > 0 ? totalProgress / totalEnrollments : 0,
+      completionRate:
+        totalEnrollments > 0 ? (completedStudents / totalEnrollments) * 100 : 0,
+      totalAssessments: totalAssessments ?? 0,
       averageAssessmentScore,
       assessmentPassRate,
-      certificatesIssued,
+      certificatesIssued: certificatesIssued ?? 0,
       averageTimePerStudent: 0,
     };
 
@@ -299,77 +239,41 @@ export async function getPlatformAnalytics() {
   }
 
   try {
-    // Try Supabase first
-    try {
-      const supabase = createSupabaseServiceClient();
-      const [usersRes, coursesRes, enrollmentsRes, certsRes] =
-        await Promise.all([
-          supabase.from("profiles").select("*", { count: "exact", head: true }),
-          supabase.from("courses").select("*", { count: "exact", head: true }),
-          supabase
-            .from("enrollments")
-            .select("*", { count: "exact", head: true }),
-          supabase
-            .from("certificates")
-            .select("*", { count: "exact", head: true }),
-        ]);
+    const supabase = createSupabaseServiceClient();
+    const [usersRes, coursesRes, enrollmentsRes, certsRes] = await Promise.all([
+      supabase.from("profiles").select("*", { count: "exact", head: true }),
+      supabase.from("courses").select("*", { count: "exact", head: true }),
+      supabase.from("enrollments").select("*", { count: "exact", head: true }),
+      supabase.from("certificates").select("*", { count: "exact", head: true }),
+    ]);
 
-      if (
-        !usersRes.error &&
-        !coursesRes.error &&
-        !enrollmentsRes.error &&
-        !certsRes.error
-      ) {
-        const analytics: PlatformAnalytics = {
-          totalUsers: usersRes.count ?? 0,
-          totalCourses: coursesRes.count ?? 0,
-          totalEnrollments: enrollmentsRes.count ?? 0,
-          totalCertificates: certsRes.count ?? 0,
-          activeUsers: 0,
-          newEnrollments: 0,
-          certificatesIssued: certsRes.count ?? 0,
-          averageCourseCompletion: 0,
-          averageAssessmentScore: 0,
-          topCourses: [],
-          topStudents: [],
-        };
-        return { analytics };
-      }
-    } catch {
-      // fallback
+    if (
+      usersRes.error ||
+      coursesRes.error ||
+      enrollmentsRes.error ||
+      certsRes.error
+    ) {
+      throw (
+        usersRes.error ||
+        coursesRes.error ||
+        enrollmentsRes.error ||
+        certsRes.error
+      );
     }
 
-    // Get counts from Firestore
-    const usersCount = (await adminDb.collection("users").count().get()).data()
-      .count;
-    const coursesCount = (
-      await adminDb.collection("courses").count().get()
-    ).data().count;
-    const enrollmentsCount = (
-      await adminDb.collection("enrollments").count().get()
-    ).data().count;
-    const certificatesCount = (
-      await adminDb
-        .collection("certificates")
-        .where("status", "==", "issued")
-        .count()
-        .get()
-    ).data().count;
-
     const analytics: PlatformAnalytics = {
-      totalUsers: usersCount,
-      totalCourses: coursesCount,
-      totalEnrollments: enrollmentsCount,
-      totalCertificates: certificatesCount,
+      totalUsers: usersRes.count ?? 0,
+      totalCourses: coursesRes.count ?? 0,
+      totalEnrollments: enrollmentsRes.count ?? 0,
+      totalCertificates: certsRes.count ?? 0,
       activeUsers: 0,
       newEnrollments: 0,
-      certificatesIssued: 0,
+      certificatesIssued: certsRes.count ?? 0,
       averageCourseCompletion: 0,
       averageAssessmentScore: 0,
       topCourses: [],
       topStudents: [],
     };
-
     return { analytics };
   } catch (error) {
     console.error("Get Platform Analytics Error:", error);
