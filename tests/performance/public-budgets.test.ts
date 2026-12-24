@@ -9,8 +9,19 @@ const read = (relativePath: string) =>
 
 describe("public performance budgets", () => {
   it("keeps each institutional hero below 300 KB", () => {
-    for (const name of ["biblioteca", "blog", "estante", "formacoes", "fundadora", "galeria", "instituto", "recursos"]) {
-      expect(fs.statSync(file(`public/assets/fv/heroes/${name}.webp`)).size).toBeLessThan(300 * 1024);
+    for (const name of [
+      "biblioteca",
+      "blog",
+      "estante",
+      "formacoes",
+      "fundadora",
+      "galeria",
+      "instituto",
+      "recursos",
+    ]) {
+      expect(
+        fs.statSync(file(`public/assets/fv/heroes/${name}.webp`)).size,
+      ).toBeLessThan(300 * 1024);
     }
   });
 
@@ -26,6 +37,22 @@ describe("public performance budgets", () => {
   it("keeps the detailed tree out of the homepage module graph", () => {
     expect(read("src/app/page.tsx")).not.toContain("RainbowTree");
     expect(read("src/components/HomeClient.tsx")).not.toContain("RainbowTree");
+    expect(read("src/app/page.tsx")).not.toContain("hero-tree-scene");
+    expect(read("src/components/HomeClient.tsx")).not.toContain(
+      "hero-tree-scene",
+    );
+    expect(read("src/components/sections/HeroSection.tsx")).not.toContain(
+      "hero-tree-scene",
+    );
+  });
+
+  it("keeps the homepage tree poster as the static fallback", () => {
+    const tree = read("src/components/visual/HeroTree3D.tsx");
+    expect(tree).toContain("/assets/fv/hero-tree-poster.webp");
+    expect(tree).toContain("shouldMountHeroTree");
+    expect(
+      fs.statSync(file("public/assets/fv/hero-tree-poster.webp")).size,
+    ).toBeGreaterThan(0);
   });
 
   it("does not eagerly preload ambient audio", () => {
