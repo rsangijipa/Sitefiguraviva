@@ -106,7 +106,7 @@
       "glob": "14.0.9"
     },
     "glob@>=9 <14.0.6": "14.0.9",
-    "postcss-selector-parser@<6.1.5": "6.1.5",
+    "postcss-selector-parser@<=6.1.5": "6.1.6",
     "eslint": {
       "minimatch": "11.0.22-fv.1"
     },
@@ -135,7 +135,9 @@
     "jest-config": {
       "deepmerge": "4.3.1-fv.1"
     },
-    "debug@^4": "4.4.3"
+    "debug@^4": "4.4.3",
+    "jsdom": "27.4.0",
+    "parse5": "8.1.1"
   },
   "workspaces": [
     "vendor/deepmerge",

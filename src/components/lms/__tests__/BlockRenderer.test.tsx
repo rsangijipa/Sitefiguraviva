@@ -12,8 +12,11 @@ jest.mock("../VideoPlayer", () => ({
   ),
 }));
 
-const block = (type: Block["type"], content: Block["content"], title?: string) =>
-  ({ id: "b1", type, order: 1, title, content, isPublished: true }) as Block;
+const block = (
+  type: Block["type"],
+  content: Block["content"],
+  title?: string,
+) => ({ id: "b1", type, order: 1, title, content, isPublished: true }) as Block;
 
 it("tracks video blocks with a parsed YouTube id, ignoring timestamp params", () => {
   render(
@@ -30,7 +33,9 @@ it("tracks video blocks with a parsed YouTube id, ignoring timestamp params", ()
 });
 
 it("shows a Portuguese notice instead of the raw link for an unsupported video", () => {
-  render(<BlockRenderer block={block("video", { url: "https://vimeo.com/1" })} />);
+  render(
+    <BlockRenderer block={block("video", { url: "https://vimeo.com/1" })} />,
+  );
   expect(screen.getByRole("note")).toHaveTextContent(
     "Este vídeo não pôde ser exibido",
   );
@@ -41,7 +46,11 @@ it("renders safe file and link blocks with a new-tab hint", () => {
   render(
     <>
       <BlockRenderer
-        block={block("pdf", { url: "https://example.com/apostila.pdf" }, "Apostila")}
+        block={block(
+          "pdf",
+          { url: "https://example.com/apostila.pdf" },
+          "Apostila",
+        )}
       />
       <BlockRenderer
         block={block("link", { url: "https://example.com/" }, "Leitura")}
@@ -52,15 +61,18 @@ it("renders safe file and link blocks with a new-tab hint", () => {
     "href",
     "https://example.com/apostila.pdf",
   );
-  expect(screen.getByRole("link", { name: /Leitura \(abre em nova aba\)/ }))
-    .toHaveAttribute("href", "https://example.com/");
+  expect(
+    screen.getByRole("link", { name: /Leitura\s*\(abre em nova aba\)/ }),
+  ).toHaveAttribute("href", "https://example.com/");
 });
 
 it.each([["pdf"], ["file"], ["link"]] as const)(
   "drops %s blocks whose URL is not http(s)",
   (type) => {
     const { container } = render(
-      <BlockRenderer block={block(type, { url: "javascript:alert(1)" }, "X")} />,
+      <BlockRenderer
+        block={block(type, { url: "javascript:alert(1)" }, "X")}
+      />,
     );
     expect(container).toBeEmptyDOMElement();
   },
