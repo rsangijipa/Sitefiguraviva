@@ -10,10 +10,6 @@ jest.mock("firebase/analytics", () => ({
   isSupported,
 }));
 
-jest.mock("@/lib/firebase/client", () => ({
-  app: {},
-}));
-
 describe("telemetry", () => {
   beforeEach(() => {
     jest.resetModules();

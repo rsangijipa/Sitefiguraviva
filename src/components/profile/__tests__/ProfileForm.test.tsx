@@ -31,10 +31,6 @@ jest.mock("@/actions/profile", () => ({
   uploadAvatar: (...args: unknown[]) => mockUploadAvatar(...args),
 }));
 
-jest.mock("@/lib/firebase/client", () => ({
-  db: {},
-}));
-
 jest.mock("firebase/firestore", () => ({
   doc: jest.fn(),
   getDoc: (...args: unknown[]) => mockGetDoc(...args),

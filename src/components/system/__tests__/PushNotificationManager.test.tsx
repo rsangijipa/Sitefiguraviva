@@ -2,11 +2,6 @@ jest.mock("@/context/AuthContext", () => ({
   useAuth: () => ({ user: { uid: "user-1" } }),
 }));
 
-jest.mock("@/lib/firebase/client", () => ({
-  app: {},
-  db: {},
-}));
-
 const getMessaging = jest.fn(() => ({}));
 const getToken = jest.fn();
 const onMessage = jest.fn(() => jest.fn());

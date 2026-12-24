@@ -3,7 +3,6 @@ import { readSubmissionDetail } from "@/features/assessments/infrastructure/admi
 import { manualGradeSubmission } from "../grading";
 import { revalidatePath } from "next/cache";
 
-jest.mock("@/lib/firebase/admin", () => ({ adminDb: {} }));
 jest.mock("@/lib/auth/server", () => ({ verifySession: jest.fn() }));
 jest.mock("@/infrastructure/supabase/server", () => ({
   createSupabaseServiceClient: jest.fn(),
