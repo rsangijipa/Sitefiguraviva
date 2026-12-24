@@ -10,9 +10,6 @@ jest.mock("@/infrastructure/supabase/server", () => ({
 jest.mock("@/lib/auth/supabase-session", () => ({
   getBearerSupabaseSessionClaims: () => claims(),
 }));
-jest.mock("@/lib/firebase/admin", () => ({
-  adminDb: { collection: () => database() },
-}));
 jest.mock("@/lib/auth/enrollment-service", () => ({
   activateEnrollmentFromStripe: jest.fn(),
   writeEnrollmentMirror: jest.fn(),

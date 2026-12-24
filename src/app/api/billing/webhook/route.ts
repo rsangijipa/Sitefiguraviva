@@ -4,10 +4,7 @@ import {
   STRIPE_DISABLED_MESSAGE,
 } from "@/lib/billing-mode";
 import { getStripe } from "@/lib/stripe";
-import { adminDb } from "@/lib/firebase/admin";
-import { FieldValue } from "firebase-admin/firestore";
 import Stripe from "stripe";
-import { EnrollmentDoc } from "@/types/lms";
 import {
   computeAccessStatus,
   AccessStatus,
@@ -18,11 +15,89 @@ import {
   activateEnrollmentFromStripe,
   writeEnrollmentMirror,
 } from "@/lib/auth/enrollment-service";
+import { createSupabaseServiceClient } from "@/infrastructure/supabase/server";
 import { logSystemError } from "@/lib/logging";
 import { logAudit } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
+
+type EnrollmentLookup = {
+  user_id: string | null;
+  course_id: string;
+  payment_status: PaymentStatus | null;
+  status: AccessStatus | string | null;
+};
+
+async function findEnrollmentBySubscription(subscriptionId: string) {
+  const supabase = createSupabaseServiceClient();
+  const bySubscription = await supabase
+    .from("enrollments")
+    .select("user_id,course_id,payment_status,status")
+    .eq("subscription_id", subscriptionId)
+    .limit(1)
+    .maybeSingle();
+  if (bySubscription.data) return bySubscription.data as EnrollmentLookup;
+  const bySource = await supabase
+    .from("enrollments")
+    .select("user_id,course_id,payment_status,status")
+    .eq("source_ref", subscriptionId)
+    .limit(1)
+    .maybeSingle();
+  return (bySource.data as EnrollmentLookup | null) ?? null;
+}
+
+async function claimWebhookEvent(event: Stripe.Event) {
+  const supabase = createSupabaseServiceClient();
+  const inserted = await supabase.from("stripe_webhook_events").insert({
+    id: event.id,
+    type: event.type,
+    livemode: event.livemode,
+    event_created_at: new Date(event.created * 1000).toISOString(),
+    status: "processing",
+  });
+  if (!inserted.error) return { kind: "claimed" as const };
+  if (inserted.error.code !== "23505") throw inserted.error;
+
+  const existing = await supabase
+    .from("stripe_webhook_events")
+    .select("status")
+    .eq("id", event.id)
+    .maybeSingle();
+  if (existing.data?.status === "done") return { kind: "done" as const };
+  if (existing.data?.status === "processing")
+    return { kind: "processing" as const };
+
+  const retried = await supabase
+    .from("stripe_webhook_events")
+    .update({
+      status: "processing",
+      processing_started_at: new Date().toISOString(),
+      failed_at: null,
+      error_message: null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", event.id);
+  if (retried.error) throw retried.error;
+  return { kind: "claimed" as const };
+}
+
+async function markWebhookEvent(
+  eventId: string,
+  patch: {
+    status: "done" | "error";
+    processed_at?: string;
+    failed_at?: string;
+    error_message?: string;
+  },
+) {
+  const supabase = createSupabaseServiceClient();
+  const { error } = await supabase
+    .from("stripe_webhook_events")
+    .update({ ...patch, updated_at: new Date().toISOString() })
+    .eq("id", eventId);
+  if (error) throw error;
+}
 
 export async function POST(req: NextRequest) {
   if (!isStripeTestBillingEnabled())
@@ -61,46 +136,17 @@ export async function POST(req: NextRequest) {
     );
 
   const eventId = event.id;
-  const eventRef = adminDb.collection("stripe_events").doc(eventId);
 
-  // -------------------------------------------------------------------------
-  // 1. Idempotency & Locking (Processing / Done pattern)
-  // -------------------------------------------------------------------------
   try {
-    const eventDoc = await adminDb.runTransaction(async (t) => {
-      const doc = await t.get(eventRef);
-      if (!doc.exists) {
-        t.set(eventRef, {
-          id: eventId,
-          type: event.type,
-          created: event.created,
-          status: "processing",
-          processingStartedAt: FieldValue.serverTimestamp(),
-          livemode: event.livemode,
-        });
-        return null; // Signals "We are first, proceed"
-      }
-      return doc.data(); // Signals "Already exists"
-    });
-
-    if (eventDoc) {
-      // Event already exists
-      if (eventDoc.status === "done") {
-        return NextResponse.json({ received: true, status: "already_done" });
-      }
-      if (eventDoc.status === "processing") {
-        // Concurrency edge case: another request is handling it right now.
-        // We return 200 to Stripe so it doesn't retry immediately and cause race conditions.
-        return NextResponse.json({
-          received: true,
-          status: "processing_concurrently",
-        });
-      }
-      // If status is 'error', we assume the transaction above didn't block us from retrying logic
-      // (actually for strictness we might want to allow retry only after X time, but simple is ok for now: let it flow through logic again if logic fixes it)
-      // However, for safety in this robust plan, let's treat 'error' as allow-retry.
-      // But valid flow above only writes if !exists. So if 'error' exists, we skipped the write but returned the doc.
-      // We should allow retry.
+    const claim = await claimWebhookEvent(event);
+    if (claim.kind === "done") {
+      return NextResponse.json({ received: true, status: "already_done" });
+    }
+    if (claim.kind === "processing") {
+      return NextResponse.json({
+        received: true,
+        status: "processing_concurrently",
+      });
     }
   } catch (err: any) {
     console.error("Idempotency lock error", err);
@@ -112,9 +158,6 @@ export async function POST(req: NextRequest) {
     | Stripe.Subscription
     | Stripe.Invoice;
 
-  // -------------------------------------------------------------------------
-  // 2. Logic Execution
-  // -------------------------------------------------------------------------
   try {
     switch (event.type) {
       case "checkout.session.completed": {
@@ -129,15 +172,13 @@ export async function POST(req: NextRequest) {
             : null;
 
         if (uid && courseId && subscriptionId) {
-          const stripeMeta = {
-            "stripe.subscriptionId": subscriptionId,
-            "stripe.subscriptionStatus": "active",
-            updatedAt: FieldValue.serverTimestamp(),
-          };
           await writeEnrollmentMirror({
             uid,
             courseId,
-            enrollmentDoc: stripeMeta as any,
+            enrollmentDoc: {
+              subscriptionId,
+              paymentMethod: "subscription",
+            },
           });
         }
 
@@ -177,28 +218,12 @@ export async function POST(req: NextRequest) {
       case "invoice.paid": {
         const invoice = session as Stripe.Invoice;
         const subscriptionId = (invoice as any).subscription as string;
+        const enrollment = await findEnrollmentBySubscription(subscriptionId);
 
-        let enrollmentQuery = await adminDb
-          .collection("enrollments")
-          .where("stripe.subscriptionId", "==", subscriptionId)
-          .limit(1)
-          .get();
-
-        if (enrollmentQuery.empty) {
-          enrollmentQuery = await adminDb
-            .collection("enrollments")
-            .where("sourceRef", "==", subscriptionId)
-            .limit(1)
-            .get();
-        }
-
-        if (!enrollmentQuery.empty) {
-          const data = enrollmentQuery.docs[0].data() as EnrollmentDoc;
-          const uid = data.uid || data.userId;
-          if (!uid) throw new Error("Enrollment has no user identity");
+        if (enrollment?.user_id) {
           await activateEnrollmentFromStripe({
-            uid,
-            courseId: data.courseId,
+            uid: enrollment.user_id,
+            courseId: enrollment.course_id,
             sessionId: subscriptionId,
             isSubscription: true,
             paymentStatus: "paid",
@@ -210,39 +235,24 @@ export async function POST(req: NextRequest) {
       case "invoice.payment_failed": {
         const invoice = session as Stripe.Invoice;
         const subscriptionId = (invoice as any).subscription as string;
+        const enrollment = await findEnrollmentBySubscription(subscriptionId);
 
-        const enrollmentQuery = await adminDb
-          .collection("enrollments")
-          .where("stripe.subscriptionId", "==", subscriptionId)
-          .limit(1)
-          .get();
-
-        if (!enrollmentQuery.empty) {
-          const docSnap = enrollmentQuery.docs[0];
-          const data = docSnap.data();
-
-          const currentApproval = data.approvalStatus || "approved";
-          const currentStripeStatus =
-            data["stripe.subscriptionStatus"] || "past_due";
-
-          // Force payment failed
+        if (enrollment?.user_id) {
+          const currentApproval = "approved";
+          const currentStripeStatus = "past_due";
           const finalStatus = computeAccessStatus(
             "failed",
             currentApproval,
             currentStripeStatus,
           );
 
-          const updateData = {
-            status: finalStatus,
-            paymentStatus: "failed",
-            "stripe.latestInvoiceStatus": invoice.status,
-            updatedAt: FieldValue.serverTimestamp(),
-          };
-
           await writeEnrollmentMirror({
-            uid: data.uid || data.userId,
-            courseId: data.courseId,
-            enrollmentDoc: updateData as any,
+            uid: enrollment.user_id,
+            courseId: enrollment.course_id,
+            enrollmentDoc: {
+              status: finalStatus,
+              paymentStatus: "failed",
+            },
           });
         }
         break;
@@ -252,45 +262,34 @@ export async function POST(req: NextRequest) {
         const subscription = session as Stripe.Subscription;
         const subscriptionId = subscription.id;
         const stripeStatus = subscription.status as StripeSubscriptionStatus;
+        const enrollment = await findEnrollmentBySubscription(subscriptionId);
 
-        const enrollmentQuery = await adminDb
-          .collection("enrollments")
-          .where("stripe.subscriptionId", "==", subscriptionId)
-          .limit(1)
-          .get();
-
-        if (!enrollmentQuery.empty) {
-          const docSnap = enrollmentQuery.docs[0];
-          const data = docSnap.data();
-
-          const currentPayment = data.paymentStatus || "pending";
-          const currentApproval = data.approvalStatus || "approved";
-
-          // Update ONLY stripe status in our inputs
+        if (enrollment?.user_id) {
+          const currentPayment = enrollment.payment_status || "pending";
+          const currentApproval = "approved";
           const finalStatus = computeAccessStatus(
             currentPayment,
             currentApproval,
             stripeStatus,
           );
 
-          const updateData: Record<string, unknown> = {
+          const updateData: {
+            status: AccessStatus;
+            subscriptionId: string;
+            accessUntil?: Date | null;
+          } = {
             status: finalStatus,
-            "stripe.subscriptionStatus": stripeStatus,
-            "stripe.currentPeriodEnd":
+            subscriptionId,
+            accessUntil:
               typeof (subscription as any).current_period_end === "number"
                 ? new Date((subscription as any).current_period_end * 1000)
                 : null,
-            updatedAt: FieldValue.serverTimestamp(),
           };
 
-          if (stripeStatus === "canceled") {
-            updateData.endedAt = FieldValue.serverTimestamp();
-          }
-
           await writeEnrollmentMirror({
-            uid: data.uid || data.userId,
-            courseId: data.courseId,
-            enrollmentDoc: updateData as any,
+            uid: enrollment.user_id,
+            courseId: enrollment.course_id,
+            enrollmentDoc: updateData,
           });
         }
         break;
@@ -299,38 +298,24 @@ export async function POST(req: NextRequest) {
       case "customer.subscription.deleted": {
         const subscription = session as Stripe.Subscription;
         const subscriptionId = subscription.id;
+        const enrollment = await findEnrollmentBySubscription(subscriptionId);
 
-        const enrollmentQuery = await adminDb
-          .collection("enrollments")
-          .where("stripe.subscriptionId", "==", subscriptionId)
-          .limit(1)
-          .get();
-
-        if (!enrollmentQuery.empty) {
-          const docSnap = enrollmentQuery.docs[0];
-          const data = docSnap.data();
-
-          const currentPayment = data.paymentStatus || "pending";
-          const currentApproval = data.approvalStatus || "approved";
-
-          // Subscription deleted -> canceled
+        if (enrollment?.user_id) {
+          const currentPayment = enrollment.payment_status || "pending";
+          const currentApproval = "approved";
           const finalStatus = computeAccessStatus(
             currentPayment,
             currentApproval,
             "canceled",
           );
 
-          const updateData = {
-            status: finalStatus,
-            "stripe.subscriptionStatus": "canceled",
-            endedAt: FieldValue.serverTimestamp(),
-            updatedAt: FieldValue.serverTimestamp(),
-          };
-
           await writeEnrollmentMirror({
-            uid: data.uid || data.userId,
-            courseId: data.courseId,
-            enrollmentDoc: updateData as any,
+            uid: enrollment.user_id,
+            courseId: enrollment.course_id,
+            enrollmentDoc: {
+              status: finalStatus,
+              subscriptionId,
+            },
           });
 
           await logAudit({
@@ -338,23 +323,20 @@ export async function POST(req: NextRequest) {
             action: "billing.subscription_canceled",
             target: {
               collection: "enrollments",
-              id: docSnap.id,
+              id: `${enrollment.user_id}_${enrollment.course_id}`,
               summary: `Subscription ${subscriptionId} canceled. Access Revoked.`,
             },
             metadata: { subscriptionId },
-            diff: { after: updateData },
+            diff: { after: { status: finalStatus } },
           });
         }
         break;
       }
     }
 
-    // -------------------------------------------------------------------------
-    // 3. Mark as Done
-    // -------------------------------------------------------------------------
-    await eventRef.update({
+    await markWebhookEvent(eventId, {
       status: "done",
-      processedAt: FieldValue.serverTimestamp(),
+      processed_at: new Date().toISOString(),
     });
 
     return NextResponse.json({ received: true });
@@ -368,11 +350,10 @@ export async function POST(req: NextRequest) {
       "critical",
     );
 
-    // Mark event as failed so we can audit or retry manualy
-    await eventRef.update({
-      failedAt: FieldValue.serverTimestamp(),
-      error: error.message, // Warning: Firestore field size limit
+    await markWebhookEvent(eventId, {
       status: "error",
+      failed_at: new Date().toISOString(),
+      error_message: error.message,
     });
 
     return NextResponse.json({ error: error.message }, { status: 500 });
